@@ -1,0 +1,18 @@
+{
+  "name": "นักแก้รูบิคน้อย - แก้รูบิค 2x2 และ 3x3 สำหรับเด็ก",
+  "short_name": "นักแก้รูบิคน้อย",
+  "description": "เว็บแอปช่วยแก้และฝึกวิเคราะห์รูบิค 2x2 และ 3x3 สำหรับเด็กวัย 7-9 ขวบ พร้อมลูกศร 3 มิติและชุดสีที่ปรับแต่งได้",
+  "start_url": "/12RubricApp/",
+  "scope": "/12RubricApp/",
+  "display": "standalone",
+  "background_color": "#f0f7ff",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/12RubricApp/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
