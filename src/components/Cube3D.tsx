@@ -13,6 +13,7 @@ interface Cube3DProps {
   state: FaceKey[];
   scheme: ColorScheme;
   activeStep?: MoveStep | null;
+  focusFace?: FaceKey | null;
   compact?: boolean;
 }
 
@@ -38,6 +39,23 @@ function getBestViewForFace(face: FaceKey): { rx: number; ry: number } {
     case 'F':
     default:
       return { rx: -26, ry: -34 };
+  }
+}
+
+function getDirectViewForFace(face: FaceKey): { rx: number; ry: number } {
+  switch (face) {
+    case 'F':
+      return { rx: -14, ry: -16 };
+    case 'R':
+      return { rx: -14, ry: -98 };
+    case 'B':
+      return { rx: -14, ry: 170 };
+    case 'L':
+      return { rx: -14, ry: 82 };
+    case 'U':
+      return { rx: -78, ry: -12 };
+    case 'D':
+      return { rx: 78, ry: -12 };
   }
 }
 
@@ -89,6 +107,7 @@ export const Cube3D: React.FC<Cube3DProps> = ({
   state,
   scheme,
   activeStep = null,
+  focusFace = null,
   compact = false,
 }) => {
   const [rotX, setRotX] = useState(-26);
@@ -97,11 +116,16 @@ export const Cube3D: React.FC<Cube3DProps> = ({
   const dragRef = useRef<{ x: number; y: number; rx: number; ry: number } | null>(null);
 
   useEffect(() => {
-    if (!activeStep) return;
-    const view = getBestViewForFace(activeStep.face);
-    setRotX(view.rx);
-    setRotY(view.ry);
-  }, [activeStep?.face, activeStep?.move]);
+    if (activeStep) {
+      const view = getBestViewForFace(activeStep.face);
+      setRotX(view.rx);
+      setRotY(view.ry);
+    } else if (focusFace) {
+      const view = getDirectViewForFace(focusFace);
+      setRotX(view.rx);
+      setRotY(view.ry);
+    }
+  }, [activeStep?.face, activeStep?.move, focusFace]);
 
   const perFace = size * size;
 
@@ -152,7 +176,7 @@ export const Cube3D: React.FC<Cube3DProps> = ({
         >
           {FACE_ORDER.map((face, fIdx) => {
             const offset = fIdx * perFace;
-            const isTargetFace = activeStep?.face === face;
+            const isTargetFace = activeStep?.face === face || (!activeStep && focusFace === face);
             const stripArrow = activeStep ? getStripArrowForFace(face, activeStep) : null;
 
             return (

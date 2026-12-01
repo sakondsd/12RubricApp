@@ -11,11 +11,11 @@ import {
 import { ColorCustomizer } from './components/ColorCustomizer';
 import { Cube3D } from './components/Cube3D';
 import { CubeAnalyzer } from './components/CubeAnalyzer';
+import { CubeFaceStepper } from './components/CubeFaceStepper';
 import { CubeNet2D } from './components/CubeNet2D';
 import { StepPlayer } from './components/StepPlayer';
 import { createSolvedState, generateScramble } from './cube/cubeModel';
 import {
-  FACE_LABELS_TH,
   FACE_ORDER,
   getContrastTextColor,
   loadActiveScheme,
@@ -35,6 +35,8 @@ export function App() {
     createSolvedState(loadSavedCubeSize())
   );
   const [selectedColor, setSelectedColor] = useState<FaceKey>('U');
+  const [inputMode, setInputMode] = useState<'guided' | 'net'>('guided');
+  const [activeEditFace, setActiveEditFace] = useState<FaceKey>('F');
   const [showCustomizer, setShowCustomizer] = useState(false);
 
   const [viewMode, setViewMode] = useState<'edit' | 'analyze' | 'solve'>('edit');
@@ -188,25 +190,22 @@ export function App() {
           />
         ) : (
           <>
-            <section className="palette-bar-card">
-              <div className="palette-bar-header">
-                <div>
-                  <h2>1. แตะเลือกสี แล้วจิ้มลงบนตารางด้านล่าง</h2>
-                  <p className="hint-text">
-                    สีรูบิคไม่เหมือนในรูป? กดปุ่ม <strong>"เลือกสีรูบิค"</strong> ด้านบนเพื่อเปลี่ยนสีให้ตรงกับลูกจริงได้เลย!
-                  </p>
-                </div>
+            <section className="palette-bar-card sticky-palette-bar">
+              <div className="palette-bar-header compact-header">
+                <span className="compact-step-title">
+                  1. แตะเลือกสี แล้วจิ้มระบายด้านล่าง
+                </span>
                 <div className="quick-actions">
-                  <button type="button" className="secondary-btn" onClick={handleScramble}>
-                    <Shuffle size={16} /> สุ่มโจทย์
+                  <button type="button" className="mini-chip-btn" onClick={handleScramble}>
+                    <Shuffle size={14} /> สุ่มโจทย์
                   </button>
-                  <button type="button" className="secondary-btn" onClick={handleReset}>
-                    <RotateCcw size={16} /> รีเซ็ต
+                  <button type="button" className="mini-chip-btn" onClick={handleReset}>
+                    <RotateCcw size={14} /> รีเซ็ต
                   </button>
                 </div>
               </div>
 
-              <div className="color-picker-row">
+              <div className="color-picker-row compact-picker-row">
                 {FACE_ORDER.map((face) => {
                   const color = scheme[face];
                   const count = colorCounts[face];
@@ -218,14 +217,15 @@ export function App() {
                     <button
                       key={face}
                       type="button"
-                      className={`color-pick-btn ${isSelected ? 'selected' : ''}`}
+                      className={`color-pick-btn compact-pick-btn ${isSelected ? 'selected' : ''}`}
                       style={{ backgroundColor: color.hex, color: textColor }}
                       onClick={() => setSelectedColor(face)}
                     >
-                      <span className="pick-name">{color.name}</span>
-                      <span className="pick-face">({FACE_LABELS_TH[face].short})</span>
+                      <span className="pick-name-row">
+                        <span className="pick-name">{color.name}</span>
+                      </span>
                       <span className={`pick-count ${isOk ? 'ok' : 'warn'}`}>
-                        {isOk ? <CheckCircle2 size={13} /> : null}
+                        {isOk ? <CheckCircle2 size={12} /> : null}
                         {count}/{targetPerColor}
                       </span>
                     </button>
@@ -244,25 +244,55 @@ export function App() {
             <section className="workspace-grid">
               <div className="card net-card">
                 <div className="card-title-row">
-                  <h3>2. กางรูบิคออก (แตะช่องเพื่อระบายสี)</h3>
-                  {size === 3 && (
-                    <span className="tip-badge">🔒 ช่องกลางกำหนดสีไว้ให้แล้ว</span>
-                  )}
+                  <h3>
+                    {inputMode === 'guided'
+                      ? '2. ระบายสีทีละด้าน (หันลูกตามคำแนะนำ)'
+                      : '2. กางรูบิคออก (แตะช่องเพื่อระบายสี)'}
+                  </h3>
+                  <button
+                    type="button"
+                    className="mini-chip-btn"
+                    onClick={() =>
+                      setInputMode((m) => (m === 'guided' ? 'net' : 'guided'))
+                    }
+                  >
+                    {inputMode === 'guided'
+                      ? '🗺️ สลับเป็นแบบกาง 2D'
+                      : '👆 สลับเป็นทีละด้าน (ง่ายกว่า)'}
+                  </button>
                 </div>
-                <CubeNet2D
-                  size={size}
-                  state={cubeState}
-                  scheme={scheme}
-                  selectedColor={selectedColor}
-                  onPaintSticker={handlePaintSticker}
-                />
+
+                {inputMode === 'guided' ? (
+                  <CubeFaceStepper
+                    size={size}
+                    state={cubeState}
+                    scheme={scheme}
+                    activeFace={activeEditFace}
+                    onChangeFace={setActiveEditFace}
+                    onPaintSticker={handlePaintSticker}
+                  />
+                ) : (
+                  <CubeNet2D
+                    size={size}
+                    state={cubeState}
+                    scheme={scheme}
+                    selectedColor={selectedColor}
+                    onPaintSticker={handlePaintSticker}
+                  />
+                )}
               </div>
 
               <div className="card preview-card">
                 <div className="card-title-row">
                   <h3>3. ภาพ 3 มิติ (หมุนเช็คกับลูกจริง)</h3>
                 </div>
-                <Cube3D size={size} state={cubeState} scheme={scheme} compact />
+                <Cube3D
+                  size={size}
+                  state={cubeState}
+                  scheme={scheme}
+                  focusFace={inputMode === 'guided' ? activeEditFace : null}
+                  compact
+                />
                 <div className="solve-cta-box">
                   <div className="cta-buttons-row">
                     <button
