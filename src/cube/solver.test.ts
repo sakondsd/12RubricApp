@@ -121,10 +121,11 @@ describe('Cube Analyzer', () => {
     expect(analysis.firstMoveQuiz).toBeUndefined();
   });
 
-  it('explains final move purpose in Thai', () => {
+  it('explains final move purpose in Thai with color names', () => {
     const before = applyMoves(createSolvedState(2), 2, ['R']);
     const after = createSolvedState(2);
-    const msg = explainMovePurpose(before, after, 2, 0, 1, "R'");
+    const msg = explainMovePurpose(before, after, 2, 0, 1, "R'", standardScheme);
     expect(msg).toContain('ก้าวสุดท้าย');
+    expect(msg).toContain(standardScheme.U.name);
   });
 });

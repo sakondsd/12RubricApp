@@ -50,6 +50,8 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
   const currentStep = isDone ? null : steps[stepIndex];
   const currentState = timeline[stepIndex] ?? initialState;
   const nextState = !isDone ? timeline[stepIndex + 1] ?? currentState : currentState;
+  const nextAfterState =
+    !isDone && stepIndex + 2 < timeline.length ? timeline[stepIndex + 2] : undefined;
   const movePurpose =
     currentStep !== null
       ? explainMovePurpose(
@@ -58,7 +60,9 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
           size,
           stepIndex,
           steps.length,
-          currentStep.move
+          currentStep.move,
+          scheme,
+          nextAfterState
         )
       : '';
 

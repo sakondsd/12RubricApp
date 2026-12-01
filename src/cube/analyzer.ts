@@ -178,9 +178,14 @@ export function analyzeCube(
   };
 }
 
-function getFaceMatchCounts(state: FaceKey[], size: CubeSize): Record<FaceKey, number> {
+interface FaceMatchInfo {
+  matched: number;
+  targetColor: FaceKey;
+}
+
+function getFaceMatchInfo(state: FaceKey[], size: CubeSize): Record<FaceKey, FaceMatchInfo> {
   const perFace = size * size;
-  const result = {} as Record<FaceKey, number>;
+  const result = {} as Record<FaceKey, FaceMatchInfo>;
 
   FACE_ORDER.forEach((face, fIdx) => {
     const offset = fIdx * perFace;
@@ -208,10 +213,30 @@ function getFaceMatchCounts(state: FaceKey[], size: CubeSize): Record<FaceKey, n
     for (let i = 0; i < perFace; i++) {
       if (state[offset + i] === targetColor) matched++;
     }
-    result[face] = matched;
+    result[face] = { matched, targetColor };
   });
 
   return result;
+}
+
+function getDistinctColorsOnFace(
+  state: FaceKey[],
+  size: CubeSize,
+  face: FaceKey,
+  scheme: ColorScheme,
+  limit = 2
+): string[] {
+  const perFace = size * size;
+  const fIdx = FACE_ORDER.indexOf(face);
+  if (fIdx < 0) return [];
+  const offset = fIdx * perFace;
+  const seen = new Set<FaceKey>();
+  for (let i = 0; i < perFace; i++) {
+    seen.add(state[offset + i]);
+  }
+  return Array.from(seen)
+    .slice(0, limit)
+    .map((c) => `"${scheme[c].name}"`);
 }
 
 export function explainMovePurpose(
@@ -220,20 +245,28 @@ export function explainMovePurpose(
   size: CubeSize,
   stepIndex: number,
   totalSteps: number,
-  move: string
+  move: string,
+  scheme: ColorScheme,
+  nextAfterState?: FaceKey[]
 ): string {
-  if (stepIndex === totalSteps - 1) {
-    return 'ก้าวสุดท้ายแล้ว! หมุนเพื่อปิดจ๊อบเรียงสีให้ครบทั้ง 6 ด้านสำเร็จ 🎉';
-  }
-
   const perFace = size * size;
-  const beforeCounts = getFaceMatchCounts(beforeState, size);
-  const afterCounts = getFaceMatchCounts(afterState, size);
+  const beforeInfo = getFaceMatchInfo(beforeState, size);
+  const afterInfo = getFaceMatchInfo(afterState, size);
+
+  if (stepIndex === totalSteps - 1) {
+    const completedColors = FACE_ORDER.filter(
+      (f) => beforeInfo[f].matched < perFace && afterInfo[f].matched === perFace
+    ).map((f) => `"${scheme[afterInfo[f].targetColor].name}"`);
+    const uniqueColors = Array.from(new Set(completedColors)).slice(0, 3);
+    const colorText = uniqueColors.length > 0 ? uniqueColors.join(', ') : 'ทุกสี';
+    return `ก้าวสุดท้ายแล้ว! พาสี ${colorText} กลับเข้าที่ ทำให้เรียงครบทั้ง 6 ด้านสำเร็จ! 🎉`;
+  }
 
   // Check if any face became newly solved
   for (const face of FACE_ORDER) {
-    if (beforeCounts[face] < perFace && afterCounts[face] === perFace) {
-      return `เพื่อทำให้ "ด้าน${FACE_LABELS_TH[face].short}" เรียงสีเดียวกันครบทั้งด้าน! ✨`;
+    if (beforeInfo[face].matched < perFace && afterInfo[face].matched === perFace) {
+      const cName = scheme[afterInfo[face].targetColor].name;
+      return `เพื่อพาสี "${cName}" มารวมกันบนด้าน${FACE_LABELS_TH[face].short} จนเต็มครบทั้ง ${perFace}/${perFace} ช่อง! ✨`;
     }
   }
 
@@ -241,7 +274,7 @@ export function explainMovePurpose(
   let bestGainFace: FaceKey | null = null;
   let bestGain = 0;
   for (const face of FACE_ORDER) {
-    const gain = afterCounts[face] - beforeCounts[face];
+    const gain = afterInfo[face].matched - beforeInfo[face].matched;
     if (gain > bestGain) {
       bestGain = gain;
       bestGainFace = face;
@@ -249,13 +282,29 @@ export function explainMovePurpose(
   }
 
   if (bestGainFace && bestGain > 0) {
-    return `เพื่อเก็บสีมาเรียงต่อกันบน "ด้าน${FACE_LABELS_TH[bestGainFace].short}" (เพิ่มเป็น ${afterCounts[bestGainFace]}/${perFace} ช่อง) 🧩`;
+    const cName = scheme[afterInfo[bestGainFace].targetColor].name;
+    return `เพื่อย้ายสี "${cName}" มาจับคู่ต่อกันบนด้าน${FACE_LABELS_TH[bestGainFace].short} (เพิ่มเป็น ${afterInfo[bestGainFace].matched}/${perFace} ช่อง) 🧩`;
   }
 
-  const turnedFaceName = FACE_LABELS_TH[move[0] as FaceKey]?.short ?? '';
+  // Look ahead 1 step to explain what color is being set up
+  if (nextAfterState) {
+    const nextInfo = getFaceMatchInfo(nextAfterState, size);
+    for (const face of FACE_ORDER) {
+      if (nextInfo[face].matched > afterInfo[face].matched) {
+        const cName = scheme[nextInfo[face].targetColor].name;
+        return `เพื่อเปิดทางให้สี "${cName}" เตรียมหมุนไปเข้าคู่บนด้าน${FACE_LABELS_TH[face].short} ในก้าวถัดไป 🔄`;
+      }
+    }
+  }
+
+  const turnedFace = move[0] as FaceKey;
+  const turnedFaceName = FACE_LABELS_TH[turnedFace]?.short ?? '';
+  const movingColors = getDistinctColorsOnFace(beforeState, size, turnedFace, scheme, 2);
+  const colorList = movingColors.length > 0 ? movingColors.join(' และ ') : '';
+
   if (totalSteps - stepIndex <= 3) {
-    return `เพื่อจัดเรียงชิ้นสุดท้ายแถว "ด้าน${turnedFaceName}" ให้เข้าล็อก เตรียมปิดเกมในอีกไม่กี่ก้าว! 🎯`;
+    return `เพื่อขยับสี ${colorList} บนด้าน${turnedFaceName} ให้เข้าล็อก เตรียมปิดเกมในอีกไม่กี่ก้าว! 🎯`;
   }
 
-  return `เพื่อเปิดทางและย้ายชิ้นสีแถว "ด้าน${turnedFaceName}" ไปรอในตำแหน่งที่ถูกต้องสำหรับก้าวถัดไป 🔄`;
+  return `เพื่อขยับสี ${colorList} บนด้าน${turnedFaceName} ไปรอในตำแหน่งที่ถูกต้อง สำหรับจัดเรียงในก้าวต่อไป 🔄`;
 }
