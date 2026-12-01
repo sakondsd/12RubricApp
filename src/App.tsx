@@ -1,0 +1,283 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Palette,
+  RotateCcw,
+  Shuffle,
+  Sparkles,
+} from 'lucide-react';
+import { ColorCustomizer } from './components/ColorCustomizer';
+import { Cube3D } from './components/Cube3D';
+import { CubeNet2D } from './components/CubeNet2D';
+import { StepPlayer } from './components/StepPlayer';
+import { createSolvedState, generateScramble } from './cube/cubeModel';
+import {
+  FACE_LABELS_TH,
+  FACE_ORDER,
+  PALETTE_PRESETS,
+  cloneScheme,
+  getContrastTextColor,
+} from './cube/palettes';
+import { solve2x2 } from './cube/solver2x2';
+import { ensure3x3SolverReady, solve3x3 } from './cube/solver3x3';
+import type { ColorScheme, CubeSize, FaceKey, MoveStep } from './cube/types';
+import './App.css';
+
+export function App() {
+  const [size, setSize] = useState<CubeSize>(3);
+  const [scheme, setScheme] = useState<ColorScheme>(() =>
+    cloneScheme(PALETTE_PRESETS[0].colors)
+  );
+  const [cubeState, setCubeState] = useState<FaceKey[]>(() => createSolvedState(3));
+  const [selectedColor, setSelectedColor] = useState<FaceKey>('U');
+  const [showCustomizer, setShowCustomizer] = useState(false);
+
+  const [solutionSteps, setSolutionSteps] = useState<MoveStep[] | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isSolving, setIsSolving] = useState(false);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      try {
+        ensure3x3SolverReady();
+      } catch {
+        // Ignore if deferred
+      }
+    }, 400);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  const targetPerColor = size * size;
+
+  const colorCounts = useMemo(() => {
+    const counts: Record<FaceKey, number> = { U: 0, R: 0, F: 0, D: 0, L: 0, B: 0 };
+    for (const s of cubeState) {
+      counts[s]++;
+    }
+    return counts;
+  }, [cubeState]);
+
+  const allCountsValid = FACE_ORDER.every((f) => colorCounts[f] === targetPerColor);
+
+  const handleChangeSize = (newSize: CubeSize) => {
+    if (newSize === size) return;
+    setSize(newSize);
+    setCubeState(createSolvedState(newSize));
+    setSolutionSteps(null);
+    setErrorMsg(null);
+  };
+
+  const handlePaintSticker = (index: number) => {
+    setCubeState((prev) => {
+      const next = prev.slice();
+      next[index] = selectedColor;
+      return next;
+    });
+    setErrorMsg(null);
+  };
+
+  const handleScramble = () => {
+    const { state } = generateScramble(size);
+    setCubeState(state);
+    setSolutionSteps(null);
+    setErrorMsg(null);
+  };
+
+  const handleReset = () => {
+    setCubeState(createSolvedState(size));
+    setSolutionSteps(null);
+    setErrorMsg(null);
+  };
+
+  const handleSolve = () => {
+    setErrorMsg(null);
+    setIsSolving(true);
+
+    window.setTimeout(() => {
+      const res =
+        size === 2 ? solve2x2(cubeState, scheme) : solve3x3(cubeState, scheme);
+      setIsSolving(false);
+      if (res.ok) {
+        setSolutionSteps(res.steps);
+      } else {
+        setErrorMsg(res.error ?? 'ไม่สามารถแก้รูบิคได้ ลองเช็คสีอีกครั้งนะ');
+      }
+    }, 20);
+  };
+
+  return (
+    <div className="app-shell">
+      <header className="app-header">
+        <div className="brand">
+          <span className="brand-logo" aria-hidden="true">
+            🧩
+          </span>
+          <div>
+            <h1>นักแก้รูบิคน้อย</h1>
+            <p className="brand-sub">ฝึกแก้รูบิค 2×2 และ 3×3 ทีละขั้น เข้าใจง่ายสำหรับเด็ก</p>
+          </div>
+        </div>
+
+        <div className="header-controls">
+          <div className="size-switcher" role="group" aria-label="เลือกขนาดรูบิค">
+            <button
+              type="button"
+              className={`size-btn ${size === 2 ? 'active' : ''}`}
+              onClick={() => handleChangeSize(2)}
+            >
+              2×2 (มินิ)
+            </button>
+            <button
+              type="button"
+              className={`size-btn ${size === 3 ? 'active' : ''}`}
+              onClick={() => handleChangeSize(3)}
+            >
+              3×3 (คลาสสิก)
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className="palette-trigger-btn"
+            onClick={() => setShowCustomizer(true)}
+          >
+            <Palette size={18} />
+            <span>เลือกสีรูบิค</span>
+            <span className="mini-dots">
+              {FACE_ORDER.map((f) => (
+                <span
+                  key={f}
+                  className="mini-dot"
+                  style={{ backgroundColor: scheme[f].hex }}
+                />
+              ))}
+            </span>
+          </button>
+        </div>
+      </header>
+
+      <main className="app-main">
+        {solutionSteps !== null ? (
+          <StepPlayer
+            size={size}
+            initialState={cubeState}
+            steps={solutionSteps}
+            scheme={scheme}
+            onBackToEdit={() => setSolutionSteps(null)}
+            onNewScramble={handleScramble}
+          />
+        ) : (
+          <>
+            <section className="palette-bar-card">
+              <div className="palette-bar-header">
+                <div>
+                  <h2>1. แตะเลือกสี แล้วจิ้มลงบนตารางด้านล่าง</h2>
+                  <p className="hint-text">
+                    สีรูบิคไม่เหมือนในรูป? กดปุ่ม <strong>"เลือกสีรูบิค"</strong> ด้านบนเพื่อเปลี่ยนสีให้ตรงกับลูกจริงได้เลย!
+                  </p>
+                </div>
+                <div className="quick-actions">
+                  <button type="button" className="secondary-btn" onClick={handleScramble}>
+                    <Shuffle size={16} /> สุ่มโจทย์
+                  </button>
+                  <button type="button" className="secondary-btn" onClick={handleReset}>
+                    <RotateCcw size={16} /> รีเซ็ต
+                  </button>
+                </div>
+              </div>
+
+              <div className="color-picker-row">
+                {FACE_ORDER.map((face) => {
+                  const color = scheme[face];
+                  const count = colorCounts[face];
+                  const isOk = count === targetPerColor;
+                  const isSelected = selectedColor === face;
+                  const textColor = getContrastTextColor(color.hex);
+
+                  return (
+                    <button
+                      key={face}
+                      type="button"
+                      className={`color-pick-btn ${isSelected ? 'selected' : ''}`}
+                      style={{ backgroundColor: color.hex, color: textColor }}
+                      onClick={() => setSelectedColor(face)}
+                    >
+                      <span className="pick-name">{color.name}</span>
+                      <span className="pick-face">({FACE_LABELS_TH[face].short})</span>
+                      <span className={`pick-count ${isOk ? 'ok' : 'warn'}`}>
+                        {isOk ? <CheckCircle2 size={13} /> : null}
+                        {count}/{targetPerColor}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {errorMsg && (
+              <div className="error-banner" role="alert">
+                <AlertCircle size={22} />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            <section className="workspace-grid">
+              <div className="card net-card">
+                <div className="card-title-row">
+                  <h3>2. กางรูบิคออก (แตะช่องเพื่อระบายสี)</h3>
+                  {size === 3 && (
+                    <span className="tip-badge">🔒 ช่องกลางกำหนดสีไว้ให้แล้ว</span>
+                  )}
+                </div>
+                <CubeNet2D
+                  size={size}
+                  state={cubeState}
+                  scheme={scheme}
+                  selectedColor={selectedColor}
+                  onPaintSticker={handlePaintSticker}
+                />
+              </div>
+
+              <div className="card preview-card">
+                <div className="card-title-row">
+                  <h3>3. ภาพ 3 มิติ (หมุนเช็คกับลูกจริง)</h3>
+                </div>
+                <Cube3D size={size} state={cubeState} scheme={scheme} compact />
+                <div className="solve-cta-box">
+                  <button
+                    type="button"
+                    className="primary-btn solve-big-btn"
+                    onClick={handleSolve}
+                    disabled={isSolving}
+                  >
+                    <Sparkles size={22} />
+                    {isSolving ? 'กำลังคิดวิธีแก้...' : 'แก้รูบิคเลย! ✨'}
+                  </button>
+                  {!allCountsValid && (
+                    <p className="count-reminder">
+                      💡 อย่าลืมระบายสีให้ครบสีละ {targetPerColor} ช่องก่อนกดแก้นะครับ
+                    </p>
+                  )}
+                </div>
+              </div>
+            </section>
+          </>
+        )}
+      </main>
+
+      {showCustomizer && (
+        <ColorCustomizer
+          scheme={scheme}
+          onChange={(next) => {
+            setScheme(next);
+            setErrorMsg(null);
+          }}
+          onClose={() => setShowCustomizer(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+export default App;

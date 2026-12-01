@@ -1,0 +1,164 @@
+import React, { useState } from 'react';
+import { Check, Palette, Sparkles, X } from 'lucide-react';
+import {
+  FACE_LABELS_TH,
+  FACE_ORDER,
+  PALETTE_PRESETS,
+  SWATCH_COLORS,
+  cloneScheme,
+  getContrastTextColor,
+} from '../cube/palettes';
+import type { ColorScheme, FaceKey } from '../cube/types';
+
+interface ColorCustomizerProps {
+  scheme: ColorScheme;
+  onChange: (newScheme: ColorScheme) => void;
+  onClose: () => void;
+}
+
+export const ColorCustomizer: React.FC<ColorCustomizerProps> = ({
+  scheme,
+  onChange,
+  onClose,
+}) => {
+  const [editingFace, setEditingFace] = useState<FaceKey | null>(null);
+
+  const handleSelectPreset = (presetId: string) => {
+    const preset = PALETTE_PRESETS.find((p) => p.id === presetId);
+    if (preset) {
+      onChange(cloneScheme(preset.colors));
+      setEditingFace(null);
+    }
+  };
+
+  const handlePickSwatch = (face: FaceKey, name: string, hex: string) => {
+    const next = cloneScheme(scheme);
+    next[face] = { name, hex };
+    onChange(next);
+  };
+
+  return (
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="ตั้งค่าสีรูบิค">
+      <div className="modal-card">
+        <div className="modal-header">
+          <div className="modal-title-row">
+            <Palette size={26} className="icon-accent" />
+            <div>
+              <h2>เลือกสีรูบิคของน้อง</h2>
+              <p className="modal-subtitle">
+                รูบิคแต่ละยี่ห้อมีสีไม่เหมือนกัน เลือกชุดสีหรือจิ้มเปลี่ยนทีละด้านได้เลย!
+              </p>
+            </div>
+          </div>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="ปิด">
+            <X size={22} />
+          </button>
+        </div>
+
+        <section className="modal-section">
+          <h3>
+            <Sparkles size={18} /> ชุดสียอดนิยม (กดเลือกได้เลย)
+          </h3>
+          <div className="preset-grid">
+            {PALETTE_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                className="preset-card"
+                onClick={() => handleSelectPreset(preset.id)}
+              >
+                <div className="preset-top">
+                  <span className="preset-emoji">{preset.emoji}</span>
+                  <span className="preset-name">{preset.name}</span>
+                </div>
+                <p className="preset-desc">{preset.description}</p>
+                <div className="preset-dots">
+                  {FACE_ORDER.map((f) => (
+                    <span
+                      key={f}
+                      className="preset-dot"
+                      style={{ backgroundColor: preset.colors[f].hex }}
+                      title={preset.colors[f].name}
+                    />
+                  ))}
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="modal-section">
+          <h3>🎨 หรือปรับสีเองทีละด้าน (แตะที่สีเพื่อเปลี่ยน)</h3>
+          <div className="face-color-grid">
+            {FACE_ORDER.map((face) => {
+              const color = scheme[face];
+              const isEditing = editingFace === face;
+              const textColor = getContrastTextColor(color.hex);
+              return (
+                <button
+                  key={face}
+                  type="button"
+                  className={`face-color-tile ${isEditing ? 'active' : ''}`}
+                  style={{ backgroundColor: color.hex, color: textColor }}
+                  onClick={() => setEditingFace(isEditing ? null : face)}
+                >
+                  <span className="face-tile-pos">{FACE_LABELS_TH[face].short}</span>
+                  <span className="face-tile-name">{color.name}</span>
+                  <span className="face-tile-hint">{FACE_LABELS_TH[face].hint}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {editingFace && (
+            <div className="swatch-picker-box">
+              <div className="swatch-picker-header">
+                <span>
+                  กำลังเปลี่ยนสีของ <strong>{FACE_LABELS_TH[editingFace].full}</strong>
+                </span>
+                <label className="custom-hex-label">
+                  <span>สีอื่นๆ:</span>
+                  <input
+                    type="color"
+                    value={scheme[editingFace].hex}
+                    onChange={(e) =>
+                      handlePickSwatch(editingFace, 'สีกำหนดเอง', e.target.value.toUpperCase())
+                    }
+                  />
+                </label>
+              </div>
+              <div className="swatch-grid">
+                {SWATCH_COLORS.map((sw) => {
+                  const selected =
+                    scheme[editingFace].hex.toUpperCase() === sw.hex.toUpperCase();
+                  return (
+                    <button
+                      key={sw.hex}
+                      type="button"
+                      className={`swatch-btn ${selected ? 'selected' : ''}`}
+                      style={{
+                        backgroundColor: sw.hex,
+                        color: getContrastTextColor(sw.hex),
+                      }}
+                      onClick={() => handlePickSwatch(editingFace, sw.name, sw.hex)}
+                      title={sw.name}
+                    >
+                      {selected ? <Check size={18} strokeWidth={3} /> : null}
+                      <span className="swatch-label">{sw.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </section>
+
+        <div className="modal-footer">
+          <button type="button" className="primary-btn" onClick={onClose}>
+            <Check size={20} /> ใช้ชุดสีนี้เลย!
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
