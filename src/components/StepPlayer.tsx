@@ -10,7 +10,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { applyMove } from '../cube/cubeModel';
-import { explainMovePurpose } from '../cube/analyzer';
+import { explainMoveStory } from '../cube/analyzer';
 import type { ColorScheme, CubeSize, FaceKey, MoveStep } from '../cube/types';
 import { Cube3D } from './Cube3D';
 import { MoveGuideDiagram } from './MoveArrowSvg';
@@ -52,19 +52,19 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
   const nextState = !isDone ? timeline[stepIndex + 1] ?? currentState : currentState;
   const nextAfterState =
     !isDone && stepIndex + 2 < timeline.length ? timeline[stepIndex + 2] : undefined;
-  const movePurpose =
+  const moveStory =
     currentStep !== null
-      ? explainMovePurpose(
+      ? explainMoveStory(
           currentState,
           nextState,
           size,
           stepIndex,
           steps.length,
-          currentStep.move,
+          currentStep,
           scheme,
           nextAfterState
         )
-      : '';
+      : null;
 
   useEffect(() => {
     if (!isPlaying) return;
@@ -173,12 +173,25 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
 
                 <div className="step-instruction-hero">
                   <MoveGuideDiagram step={currentStep} />
-                  <div>
+                  <div className="step-hero-text">
                     <h2 className="step-thai-title">{currentStep.thaiTitle}</h2>
                     <p className="step-thai-detail">{currentStep.thaiDetail}</p>
-                    <div className="step-purpose-box">
-                      <strong>💡 หมุนเพื่ออะไร:</strong> {movePurpose}
-                    </div>
+                    {moveStory && (
+                      <div className="step-story-card">
+                        <div className="story-row">
+                          <span className="story-badge now">👀 ตอนนี้</span>
+                          <span>{moveStory.now}</span>
+                        </div>
+                        <div className="story-row">
+                          <span className="story-badge act">✋ ทำอะไร</span>
+                          <span>{moveStory.action}</span>
+                        </div>
+                        <div className="story-row">
+                          <span className="story-badge why">🎯 เพื่ออะไร</span>
+                          <span>{moveStory.why}</span>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
 

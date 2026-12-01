@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { analyzeCube, explainMovePurpose } from './analyzer';
+import { analyzeCube, explainMovePurpose, explainMoveStory } from './analyzer';
+import { translateMove } from './moveTranslator';
 import { applyMoves, createSolvedState, generateScramble, isSolvedState } from './cubeModel';
 import { PALETTE_PRESETS } from './palettes';
 import { solve2x2 } from './solver2x2';
@@ -127,5 +128,18 @@ describe('Cube Analyzer', () => {
     const msg = explainMovePurpose(before, after, 2, 0, 1, "R'", standardScheme);
     expect(msg).toContain('ก้าวสุดท้าย');
     expect(msg).toContain(standardScheme.U.name);
+
+    const story = explainMoveStory(
+      before,
+      after,
+      2,
+      0,
+      1,
+      translateMove("R'"),
+      standardScheme
+    );
+    expect(story.now).toContain('2/6');
+    expect(story.action).toContain('หมุนด้านขวา');
+    expect(story.why).toContain('6 ด้าน');
   });
 });

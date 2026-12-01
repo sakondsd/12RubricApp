@@ -239,6 +239,109 @@ function getDistinctColorsOnFace(
     .map((c) => `"${scheme[c].name}"`);
 }
 
+export interface MoveStory {
+  now: string;
+  action: string;
+  why: string;
+}
+
+export function explainMoveStory(
+  beforeState: FaceKey[],
+  afterState: FaceKey[],
+  size: CubeSize,
+  stepIndex: number,
+  totalSteps: number,
+  step: MoveStep,
+  scheme: ColorScheme,
+  nextAfterState?: FaceKey[]
+): MoveStory {
+  const perFace = size * size;
+  const beforeInfo = getFaceMatchInfo(beforeState, size);
+  const afterInfo = getFaceMatchInfo(afterState, size);
+  const solvedBefore = FACE_ORDER.filter((f) => beforeInfo[f].matched === perFace).length;
+
+  const turnedFace = step.face;
+  const turnedFaceName = FACE_LABELS_TH[turnedFace]?.short ?? '';
+  const movingColors = getDistinctColorsOnFace(beforeState, size, turnedFace, scheme, 2);
+  const colorList = movingColors.length > 0 ? movingColors.join(' และ ') : 'สีต่างๆ';
+
+  const action = `${step.thaiTitle} — ขยับกลุ่มสี ${colorList} ตามลูกศรสีเหลือง`;
+
+  // 1. Final step
+  if (stepIndex === totalSteps - 1) {
+    const completedColors = FACE_ORDER.filter(
+      (f) => beforeInfo[f].matched < perFace && afterInfo[f].matched === perFace
+    ).map((f) => `"${scheme[afterInfo[f].targetColor].name}"`);
+    const uniqueColors = Array.from(new Set(completedColors)).slice(0, 3);
+    const colorText = uniqueColors.length > 0 ? uniqueColors.join(', ') : 'ทุกสี';
+    return {
+      now: `เหลืออีกแค่ก้าวเดียว! ตอนนี้เรียงเสร็จแล้ว ${solvedBefore}/6 ด้าน`,
+      action,
+      why: `เพื่อพาสี ${colorText} กลับเข้าล็อก ทำให้รูบิคเรียงครบทั้ง 6 ด้านสำเร็จ! 🎉`,
+    };
+  }
+
+  // 2. Newly solved face
+  for (const face of FACE_ORDER) {
+    if (beforeInfo[face].matched < perFace && afterInfo[face].matched === perFace) {
+      const cName = scheme[afterInfo[face].targetColor].name;
+      const fName = FACE_LABELS_TH[face].short;
+      return {
+        now: `ตอนนี้ด้าน${fName} มีสี "${cName}" อยู่ ${beforeInfo[face].matched}/${perFace} ช่อง (ขาดอีกแค่ ${perFace - beforeInfo[face].matched} ช่อง!)`,
+        action,
+        why: `เพื่อให้สี "${cName}" รวมกันเต็มด้าน${fName} ครบทั้ง ${perFace}/${perFace} ช่อง! ✨`,
+      };
+    }
+  }
+
+  // 3. Face gained matching stickers
+  let bestGainFace: FaceKey | null = null;
+  let bestGain = 0;
+  for (const face of FACE_ORDER) {
+    const gain = afterInfo[face].matched - beforeInfo[face].matched;
+    if (gain > bestGain) {
+      bestGain = gain;
+      bestGainFace = face;
+    }
+  }
+
+  if (bestGainFace && bestGain > 0) {
+    const cName = scheme[afterInfo[bestGainFace].targetColor].name;
+    const fName = FACE_LABELS_TH[bestGainFace].short;
+    return {
+      now: `ตอนนี้ด้าน${fName} มีสี "${cName}" อยู่ ${beforeInfo[bestGainFace].matched}/${perFace} ช่อง`,
+      action,
+      why: `เพื่อดึงสี "${cName}" มาต่อกันบนด้าน${fName} เพิ่มจาก ${beforeInfo[bestGainFace].matched} เป็น ${afterInfo[bestGainFace].matched}/${perFace} ช่อง 🧩`,
+    };
+  }
+
+  // 4. Setup move for next step
+  if (nextAfterState) {
+    const nextInfo = getFaceMatchInfo(nextAfterState, size);
+    for (const face of FACE_ORDER) {
+      if (nextInfo[face].matched > afterInfo[face].matched) {
+        const cName = scheme[nextInfo[face].targetColor].name;
+        const fName = FACE_LABELS_TH[face].short;
+        return {
+          now: `ตอนนี้ด้าน${fName} มีสี "${cName}" อยู่ ${beforeInfo[face].matched}/${perFace} ช่อง แต่ชิ้นที่จะเอามาต่อยังอยู่คนละแถว`,
+          action,
+          why: `เพื่อเปิดทางให้สี "${cName}" ขยับมาจ่อรอ ให้ก้าวหน้าหมุนเข้าด้าน${fName} ได้ทันที 🔄`,
+        };
+      }
+    }
+  }
+
+  // 5. General positional setup
+  return {
+    now: `ตอนนี้เรียงเสร็จแล้ว ${solvedBefore}/6 ด้าน และด้าน${turnedFaceName} ยังมีสี ${colorList} ปนกันอยู่`,
+    action,
+    why:
+      totalSteps - stepIndex <= 3
+        ? `เพื่อจัดชิ้นสี ${colorList} ให้เข้าล็อก เตรียมปิดเกมในอีกไม่กี่ก้าว! 🎯`
+        : `เพื่อย้ายชิ้นสี ${colorList} ไปรอในตำแหน่งที่ถูกต้อง สำหรับจับคู่สีในก้าวถัดไป 🌟`,
+  };
+}
+
 export function explainMovePurpose(
   beforeState: FaceKey[],
   afterState: FaceKey[],
