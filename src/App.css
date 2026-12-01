@@ -1612,6 +1612,117 @@
   }
 }
 
+/* Direct 3D Paint Mode & 6 Face Buttons */
+.cube3d-wrapper.large {
+  --cube-size: 200px;
+  --cube-half: 100px;
+}
+
+.cube3d-sticker.sticker-paintable {
+  cursor: pointer;
+}
+
+.cube3d-sticker.sticker-paintable:hover {
+  filter: brightness(1.08);
+  box-shadow: inset 0 0 0 2.5px #0f172a;
+}
+
+.cube3d-sticker.sticker-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.six-face-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 520px;
+}
+
+.six-face-label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.six-face-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+}
+
+.face-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 2px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-weight: 700;
+  font-size: 0.88rem;
+  padding: 7px 14px;
+  border-radius: 999px;
+  transition: all 0.12s ease;
+}
+
+.face-quick-btn:hover {
+  border-color: #3b82f6;
+  background: #eff6ff;
+}
+
+.face-quick-btn.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.28);
+}
+
+.face-quick-btn.iso-btn {
+  background: #fff7ed;
+  border-color: #fed7aa;
+  color: #c2410c;
+}
+
+.mode-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mini-chip-btn.active-chip {
+  background: #dbeafe;
+  border-color: #3b82f6;
+  color: #1d4ed8;
+}
+
+.single-3d-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.single-3d-cta {
+  max-width: 520px;
+  width: 100%;
+  margin: 14px auto 0;
+}
+
+@media (max-width: 540px) {
+  .cube3d-wrapper.large {
+    --cube-size: 174px;
+    --cube-half: 87px;
+  }
+
+  .face-quick-btn {
+    padding: 6px 11px;
+    font-size: 0.82rem;
+  }
+}
+
 /* Responsive */
 @media (max-width: 860px) {
   .workspace-grid,

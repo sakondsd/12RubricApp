@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { RotateCcw } from 'lucide-react';
-import { FACE_ORDER } from '../cube/palettes';
+import { Lock, RotateCcw } from 'lucide-react';
+import { FACE_LABELS_TH, FACE_ORDER } from '../cube/palettes';
 import type { ColorScheme, CubeSize, FaceKey, MoveStep } from '../cube/types';
 import {
   CurvedFaceArrowSvg,
@@ -15,6 +15,10 @@ interface Cube3DProps {
   activeStep?: MoveStep | null;
   focusFace?: FaceKey | null;
   compact?: boolean;
+  large?: boolean;
+  interactivePaint?: boolean;
+  onPaintSticker?: (index: number) => void;
+  show6FaceButtons?: boolean;
 }
 
 const FACE_TRANSFORMS: Record<FaceKey, string> = {
@@ -25,6 +29,8 @@ const FACE_TRANSFORMS: Record<FaceKey, string> = {
   U: 'rotateX(90deg) translateZ(var(--cube-half))',
   D: 'rotateX(-90deg) translateZ(var(--cube-half))',
 };
+
+const SIX_FACE_BUTTONS: FaceKey[] = ['F', 'R', 'B', 'L', 'U', 'D'];
 
 function getBestViewForFace(face: FaceKey): { rx: number; ry: number } {
   switch (face) {
@@ -45,17 +51,17 @@ function getBestViewForFace(face: FaceKey): { rx: number; ry: number } {
 function getDirectViewForFace(face: FaceKey): { rx: number; ry: number } {
   switch (face) {
     case 'F':
-      return { rx: -14, ry: -16 };
+      return { rx: -10, ry: -12 };
     case 'R':
-      return { rx: -14, ry: -98 };
+      return { rx: -10, ry: -98 };
     case 'B':
-      return { rx: -14, ry: 170 };
+      return { rx: -10, ry: 172 };
     case 'L':
-      return { rx: -14, ry: 82 };
+      return { rx: -10, ry: 82 };
     case 'U':
-      return { rx: -78, ry: -12 };
+      return { rx: -82, ry: -8 };
     case 'D':
-      return { rx: 78, ry: -12 };
+      return { rx: 82, ry: -8 };
   }
 }
 
@@ -109,11 +115,25 @@ export const Cube3D: React.FC<Cube3DProps> = ({
   activeStep = null,
   focusFace = null,
   compact = false,
+  large = false,
+  interactivePaint = false,
+  onPaintSticker,
+  show6FaceButtons = false,
 }) => {
-  const [rotX, setRotX] = useState(-26);
-  const [rotY, setRotY] = useState(-34);
+  const [rotX, setRotX] = useState(interactivePaint ? -18 : -26);
+  const [rotY, setRotY] = useState(interactivePaint ? -24 : -34);
+  const [activeQuickFace, setActiveQuickFace] = useState<FaceKey | null>(
+    interactivePaint ? 'F' : null
+  );
   const [isDragging, setIsDragging] = useState(false);
-  const dragRef = useRef<{ x: number; y: number; rx: number; ry: number } | null>(null);
+  const dragRef = useRef<{
+    x: number;
+    y: number;
+    rx: number;
+    ry: number;
+    moved: boolean;
+  } | null>(null);
+  const lastDragMovedRef = useRef(false);
 
   useEffect(() => {
     if (activeStep) {
@@ -124,23 +144,33 @@ export const Cube3D: React.FC<Cube3DProps> = ({
       const view = getDirectViewForFace(focusFace);
       setRotX(view.rx);
       setRotY(view.ry);
+      setActiveQuickFace(focusFace);
     }
   }, [activeStep?.face, activeStep?.move, focusFace]);
 
   const perFace = size * size;
+  const centerLocalIdx = size === 3 ? 4 : -1;
 
   const handlePointerDown = (e: React.PointerEvent) => {
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    // Allow clicking stickers cleanly without capturing pointer until drag threshold
     setIsDragging(true);
-    dragRef.current = { x: e.clientX, y: e.clientY, rx: rotX, ry: rotY };
+    lastDragMovedRef.current = false;
+    dragRef.current = { x: e.clientX, y: e.clientY, rx: rotX, ry: rotY, moved: false };
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
     if (!dragRef.current) return;
     const dx = e.clientX - dragRef.current.x;
     const dy = e.clientY - dragRef.current.y;
-    setRotY(dragRef.current.ry + dx * 0.65);
-    setRotX(Math.max(-85, Math.min(85, dragRef.current.rx - dy * 0.65)));
+    if (Math.hypot(dx, dy) > 6) {
+      dragRef.current.moved = true;
+      lastDragMovedRef.current = true;
+      setActiveQuickFace(null);
+    }
+    if (dragRef.current.moved) {
+      setRotY(dragRef.current.ry + dx * 0.65);
+      setRotX(Math.max(-88, Math.min(88, dragRef.current.rx - dy * 0.65)));
+    }
   };
 
   const handlePointerUp = () => {
@@ -148,25 +178,42 @@ export const Cube3D: React.FC<Cube3DProps> = ({
     dragRef.current = null;
   };
 
+  const handleSelectFaceView = (face: FaceKey) => {
+    const view = getDirectViewForFace(face);
+    setRotX(view.rx);
+    setRotY(view.ry);
+    setActiveQuickFace(face);
+  };
+
   const resetView = () => {
     setRotX(-26);
     setRotY(-34);
+    setActiveQuickFace(null);
   };
 
   const showBackView = () => {
     setRotX(-22);
     setRotY(145);
+    setActiveQuickFace(null);
   };
 
   return (
-    <div className={`cube3d-wrapper ${compact ? 'compact' : ''}`}>
+    <div
+      className={`cube3d-wrapper ${compact ? 'compact' : ''} ${
+        large ? 'large' : ''
+      }`}
+    >
       <div
         className="cube3d-scene"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        title="ลากเพื่อหมุนดูรูบิค 3 มิติ"
+        title={
+          interactivePaint
+            ? 'แตะที่ช่องสีเพื่อระบาย หรือลากเพื่อหมุนดู'
+            : 'ลากเพื่อหมุนดูรูบิค 3 มิติ'
+        }
       >
         <div
           className={`cube3d-body ${isDragging ? 'dragging' : 'smooth'}`}
@@ -176,8 +223,12 @@ export const Cube3D: React.FC<Cube3DProps> = ({
         >
           {FACE_ORDER.map((face, fIdx) => {
             const offset = fIdx * perFace;
-            const isTargetFace = activeStep?.face === face || (!activeStep && focusFace === face);
-            const stripArrow = activeStep ? getStripArrowForFace(face, activeStep) : null;
+            const isTargetFace =
+              activeStep?.face === face ||
+              (!activeStep && (focusFace === face || activeQuickFace === face));
+            const stripArrow = activeStep
+              ? getStripArrowForFace(face, activeStep)
+              : null;
 
             return (
               <div
@@ -193,12 +244,28 @@ export const Cube3D: React.FC<Cube3DProps> = ({
                   const highlighted = activeStep
                     ? isStickerInMovingLayer(size, face, i, activeStep.face)
                     : false;
+                  const isCenter = interactivePaint && i === centerLocalIdx;
+                  const canPaint = interactivePaint && !isCenter;
+
                   return (
                     <div
                       key={i}
-                      className={`cube3d-sticker ${highlighted ? 'sticker-highlight' : ''}`}
+                      role={canPaint ? 'button' : undefined}
+                      tabIndex={canPaint ? 0 : undefined}
+                      className={`cube3d-sticker ${
+                        highlighted ? 'sticker-highlight' : ''
+                      } ${canPaint ? 'sticker-paintable' : ''} ${
+                        isCenter ? 'sticker-center' : ''
+                      }`}
                       style={{ backgroundColor: scheme[stickerColor].hex }}
-                    />
+                      onClick={() => {
+                        if (canPaint && !lastDragMovedRef.current && onPaintSticker) {
+                          onPaintSticker(offset + i);
+                        }
+                      }}
+                    >
+                      {isCenter && <Lock size={14} className="center-lock-icon" />}
+                    </div>
                   );
                 })}
                 {isTargetFace && activeStep && (
@@ -213,15 +280,46 @@ export const Cube3D: React.FC<Cube3DProps> = ({
         </div>
       </div>
 
-      <div className="cube3d-controls">
-        <button type="button" className="mini-chip-btn" onClick={resetView}>
-          <RotateCcw size={14} /> มุมหน้า-บน-ขวา
-        </button>
-        <button type="button" className="mini-chip-btn" onClick={showBackView}>
-          🔄 ดูด้านหลัง
-        </button>
-        <span className="drag-hint">👆 ลากเพื่อหมุนดูรอบๆ</span>
-      </div>
+      {show6FaceButtons ? (
+        <div className="six-face-controls">
+          <div className="six-face-label">หมุนดูทั้ง 6 ด้านเพื่อจิ้มสี:</div>
+          <div className="six-face-grid">
+            {SIX_FACE_BUTTONS.map((face) => (
+              <button
+                key={face}
+                type="button"
+                className={`face-quick-btn ${
+                  activeQuickFace === face ? 'active' : ''
+                }`}
+                onClick={() => handleSelectFaceView(face)}
+              >
+                {FACE_LABELS_TH[face].short}
+              </button>
+            ))}
+            <button
+              type="button"
+              className="face-quick-btn iso-btn"
+              onClick={resetView}
+              title="ดูมุม 3 ด้าน"
+            >
+              <RotateCcw size={13} /> 3 ด้าน
+            </button>
+          </div>
+          <span className="drag-hint">
+            👆 แตะที่ช่องเพื่อระบายสี หรือลากนิ้วเพื่อหมุนลูก
+          </span>
+        </div>
+      ) : (
+        <div className="cube3d-controls">
+          <button type="button" className="mini-chip-btn" onClick={resetView}>
+            <RotateCcw size={14} /> มุมหน้า-บน-ขวา
+          </button>
+          <button type="button" className="mini-chip-btn" onClick={showBackView}>
+            🔄 ดูด้านหลัง
+          </button>
+          <span className="drag-hint">👆 ลากเพื่อหมุนดูรอบๆ</span>
+        </div>
+      )}
     </div>
   );
 };

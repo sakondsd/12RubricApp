@@ -35,7 +35,7 @@ export function App() {
     createSolvedState(loadSavedCubeSize())
   );
   const [selectedColor, setSelectedColor] = useState<FaceKey>('U');
-  const [inputMode, setInputMode] = useState<'guided' | 'net'>('guided');
+  const [inputMode, setInputMode] = useState<'3d' | 'guided' | 'net'>('3d');
   const [activeEditFace, setActiveEditFace] = useState<FaceKey>('F');
   const [showCustomizer, setShowCustomizer] = useState(false);
 
@@ -241,59 +241,46 @@ export function App() {
               </div>
             )}
 
-            <section className="workspace-grid">
-              <div className="card net-card">
+            {inputMode === '3d' ? (
+              <section className="card single-3d-card">
                 <div className="card-title-row">
-                  <h3>
-                    {inputMode === 'guided'
-                      ? '2. ระบายสีทีละด้าน (หันลูกตามคำแนะนำ)'
-                      : '2. กางรูบิคออก (แตะช่องเพื่อระบายสี)'}
-                  </h3>
-                  <button
-                    type="button"
-                    className="mini-chip-btn"
-                    onClick={() =>
-                      setInputMode((m) => (m === 'guided' ? 'net' : 'guided'))
-                    }
-                  >
-                    {inputMode === 'guided'
-                      ? '🗺️ สลับเป็นแบบกาง 2D'
-                      : '👆 สลับเป็นทีละด้าน (ง่ายกว่า)'}
-                  </button>
+                  <h3>2. จิ้มระบายสีบนรูบิค 3 มิติได้เลย!</h3>
+                  <div className="mode-pills">
+                    <button
+                      type="button"
+                      className="mini-chip-btn active-chip"
+                      onClick={() => setInputMode('3d')}
+                    >
+                      🧊 3 มิติ
+                    </button>
+                    <button
+                      type="button"
+                      className="mini-chip-btn"
+                      onClick={() => setInputMode('guided')}
+                    >
+                      👆 ทีละด้าน
+                    </button>
+                    <button
+                      type="button"
+                      className="mini-chip-btn"
+                      onClick={() => setInputMode('net')}
+                    >
+                      🗺️ กาง 2D
+                    </button>
+                  </div>
                 </div>
 
-                {inputMode === 'guided' ? (
-                  <CubeFaceStepper
-                    size={size}
-                    state={cubeState}
-                    scheme={scheme}
-                    activeFace={activeEditFace}
-                    onChangeFace={setActiveEditFace}
-                    onPaintSticker={handlePaintSticker}
-                  />
-                ) : (
-                  <CubeNet2D
-                    size={size}
-                    state={cubeState}
-                    scheme={scheme}
-                    selectedColor={selectedColor}
-                    onPaintSticker={handlePaintSticker}
-                  />
-                )}
-              </div>
-
-              <div className="card preview-card">
-                <div className="card-title-row">
-                  <h3>3. ภาพ 3 มิติ (หมุนเช็คกับลูกจริง)</h3>
-                </div>
                 <Cube3D
                   size={size}
                   state={cubeState}
                   scheme={scheme}
-                  focusFace={inputMode === 'guided' ? activeEditFace : null}
-                  compact
+                  large
+                  interactivePaint
+                  show6FaceButtons
+                  onPaintSticker={handlePaintSticker}
                 />
-                <div className="solve-cta-box">
+
+                <div className="solve-cta-box single-3d-cta">
                   <div className="cta-buttons-row">
                     <button
                       type="button"
@@ -320,8 +307,106 @@ export function App() {
                     </p>
                   )}
                 </div>
-              </div>
-            </section>
+              </section>
+            ) : (
+              <section className="workspace-grid">
+                <div className="card net-card">
+                  <div className="card-title-row">
+                    <h3>
+                      {inputMode === 'guided'
+                        ? '2. ระบายสีทีละด้าน (หันลูกตามคำแนะนำ)'
+                        : '2. กางรูบิคออก (แตะช่องเพื่อระบายสี)'}
+                    </h3>
+                    <div className="mode-pills">
+                      <button
+                        type="button"
+                        className="mini-chip-btn"
+                        onClick={() => setInputMode('3d')}
+                      >
+                        🧊 3 มิติ
+                      </button>
+                      <button
+                        type="button"
+                        className={`mini-chip-btn ${
+                          inputMode === 'guided' ? 'active-chip' : ''
+                        }`}
+                        onClick={() => setInputMode('guided')}
+                      >
+                        👆 ทีละด้าน
+                      </button>
+                      <button
+                        type="button"
+                        className={`mini-chip-btn ${
+                          inputMode === 'net' ? 'active-chip' : ''
+                        }`}
+                        onClick={() => setInputMode('net')}
+                      >
+                        🗺️ กาง 2D
+                      </button>
+                    </div>
+                  </div>
+
+                  {inputMode === 'guided' ? (
+                    <CubeFaceStepper
+                      size={size}
+                      state={cubeState}
+                      scheme={scheme}
+                      activeFace={activeEditFace}
+                      onChangeFace={setActiveEditFace}
+                      onPaintSticker={handlePaintSticker}
+                    />
+                  ) : (
+                    <CubeNet2D
+                      size={size}
+                      state={cubeState}
+                      scheme={scheme}
+                      selectedColor={selectedColor}
+                      onPaintSticker={handlePaintSticker}
+                    />
+                  )}
+                </div>
+
+                <div className="card preview-card">
+                  <div className="card-title-row">
+                    <h3>3. ภาพ 3 มิติ (หมุนเช็คกับลูกจริง)</h3>
+                  </div>
+                  <Cube3D
+                    size={size}
+                    state={cubeState}
+                    scheme={scheme}
+                    focusFace={inputMode === 'guided' ? activeEditFace : null}
+                    compact
+                  />
+                  <div className="solve-cta-box">
+                    <div className="cta-buttons-row">
+                      <button
+                        type="button"
+                        className="secondary-btn analyze-big-btn"
+                        onClick={() => handleRunSolver('analyze')}
+                        disabled={isSolving}
+                      >
+                        <Compass size={20} />
+                        วิเคราะห์โจทย์
+                      </button>
+                      <button
+                        type="button"
+                        className="primary-btn solve-big-btn"
+                        onClick={() => handleRunSolver('solve')}
+                        disabled={isSolving}
+                      >
+                        <Sparkles size={20} />
+                        {isSolving ? 'กำลังคิด...' : 'แก้รูบิคเลย! ✨'}
+                      </button>
+                    </div>
+                    {!allCountsValid && (
+                      <p className="count-reminder">
+                        💡 อย่าลืมระบายสีให้ครบสีละ {targetPerColor} ช่องก่อนกดวิเคราะห์หรือแก้นะครับ
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </section>
+            )}
           </>
         )}
       </main>
