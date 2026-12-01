@@ -177,3 +177,85 @@ export function analyzeCube(
     firstMoveQuiz,
   };
 }
+
+function getFaceMatchCounts(state: FaceKey[], size: CubeSize): Record<FaceKey, number> {
+  const perFace = size * size;
+  const result = {} as Record<FaceKey, number>;
+
+  FACE_ORDER.forEach((face, fIdx) => {
+    const offset = fIdx * perFace;
+    let targetColor: FaceKey = face;
+    if (size === 3) {
+      targetColor = state[offset + 4];
+    } else {
+      const counts = new Map<FaceKey, number>();
+      for (let i = 0; i < perFace; i++) {
+        const c = state[offset + i];
+        counts.set(c, (counts.get(c) ?? 0) + 1);
+      }
+      let bestC = state[offset];
+      let bestN = 0;
+      for (const [c, n] of counts.entries()) {
+        if (n > bestN) {
+          bestN = n;
+          bestC = c;
+        }
+      }
+      targetColor = bestC;
+    }
+
+    let matched = 0;
+    for (let i = 0; i < perFace; i++) {
+      if (state[offset + i] === targetColor) matched++;
+    }
+    result[face] = matched;
+  });
+
+  return result;
+}
+
+export function explainMovePurpose(
+  beforeState: FaceKey[],
+  afterState: FaceKey[],
+  size: CubeSize,
+  stepIndex: number,
+  totalSteps: number,
+  move: string
+): string {
+  if (stepIndex === totalSteps - 1) {
+    return 'ก้าวสุดท้ายแล้ว! หมุนเพื่อปิดจ๊อบเรียงสีให้ครบทั้ง 6 ด้านสำเร็จ 🎉';
+  }
+
+  const perFace = size * size;
+  const beforeCounts = getFaceMatchCounts(beforeState, size);
+  const afterCounts = getFaceMatchCounts(afterState, size);
+
+  // Check if any face became newly solved
+  for (const face of FACE_ORDER) {
+    if (beforeCounts[face] < perFace && afterCounts[face] === perFace) {
+      return `เพื่อทำให้ "ด้าน${FACE_LABELS_TH[face].short}" เรียงสีเดียวกันครบทั้งด้าน! ✨`;
+    }
+  }
+
+  // Check which face gained the most matching stickers
+  let bestGainFace: FaceKey | null = null;
+  let bestGain = 0;
+  for (const face of FACE_ORDER) {
+    const gain = afterCounts[face] - beforeCounts[face];
+    if (gain > bestGain) {
+      bestGain = gain;
+      bestGainFace = face;
+    }
+  }
+
+  if (bestGainFace && bestGain > 0) {
+    return `เพื่อเก็บสีมาเรียงต่อกันบน "ด้าน${FACE_LABELS_TH[bestGainFace].short}" (เพิ่มเป็น ${afterCounts[bestGainFace]}/${perFace} ช่อง) 🧩`;
+  }
+
+  const turnedFaceName = FACE_LABELS_TH[move[0] as FaceKey]?.short ?? '';
+  if (totalSteps - stepIndex <= 3) {
+    return `เพื่อจัดเรียงชิ้นสุดท้ายแถว "ด้าน${turnedFaceName}" ให้เข้าล็อก เตรียมปิดเกมในอีกไม่กี่ก้าว! 🎯`;
+  }
+
+  return `เพื่อเปิดทางและย้ายชิ้นสีแถว "ด้าน${turnedFaceName}" ไปรอในตำแหน่งที่ถูกต้องสำหรับก้าวถัดไป 🔄`;
+}

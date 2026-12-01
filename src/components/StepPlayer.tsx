@@ -10,6 +10,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { applyMove } from '../cube/cubeModel';
+import { explainMovePurpose } from '../cube/analyzer';
 import type { ColorScheme, CubeSize, FaceKey, MoveStep } from '../cube/types';
 import { Cube3D } from './Cube3D';
 import { MoveGuideDiagram } from './MoveArrowSvg';
@@ -48,6 +49,18 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
   const isDone = stepIndex >= steps.length;
   const currentStep = isDone ? null : steps[stepIndex];
   const currentState = timeline[stepIndex] ?? initialState;
+  const nextState = !isDone ? timeline[stepIndex + 1] ?? currentState : currentState;
+  const movePurpose =
+    currentStep !== null
+      ? explainMovePurpose(
+          currentState,
+          nextState,
+          size,
+          stepIndex,
+          steps.length,
+          currentStep.move
+        )
+      : '';
 
   useEffect(() => {
     if (!isPlaying) return;
@@ -159,6 +172,9 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
                   <div>
                     <h2 className="step-thai-title">{currentStep.thaiTitle}</h2>
                     <p className="step-thai-detail">{currentStep.thaiDetail}</p>
+                    <div className="step-purpose-box">
+                      <strong>💡 หมุนเพื่ออะไร:</strong> {movePurpose}
+                    </div>
                   </div>
                 </div>
 

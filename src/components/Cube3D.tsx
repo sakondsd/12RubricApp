@@ -268,6 +268,9 @@ export const Cube3D: React.FC<Cube3DProps> = ({
                     </div>
                   );
                 })}
+                <span className="cube3d-face-tag" aria-hidden="true">
+                  {FACE_LABELS_TH[face].short}
+                </span>
                 {isTargetFace && activeStep && (
                   <div className="cube3d-arrow-overlay" aria-hidden="true">
                     <CurvedFaceArrowSvg direction={activeStep.direction} />

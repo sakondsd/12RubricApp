@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { analyzeCube } from './analyzer';
+import { analyzeCube, explainMovePurpose } from './analyzer';
 import { applyMoves, createSolvedState, generateScramble, isSolvedState } from './cubeModel';
 import { PALETTE_PRESETS } from './palettes';
 import { solve2x2 } from './solver2x2';
@@ -119,5 +119,12 @@ describe('Cube Analyzer', () => {
     expect(analysis.solvedFacesCount).toBe(6);
     expect(analysis.crossCount3x3).toBe(4);
     expect(analysis.firstMoveQuiz).toBeUndefined();
+  });
+
+  it('explains final move purpose in Thai', () => {
+    const before = applyMoves(createSolvedState(2), 2, ['R']);
+    const after = createSolvedState(2);
+    const msg = explainMovePurpose(before, after, 2, 0, 1, "R'");
+    expect(msg).toContain('ก้าวสุดท้าย');
   });
 });
