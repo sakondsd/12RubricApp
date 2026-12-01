@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
+  Compass,
   Palette,
   RotateCcw,
   Shuffle,
@@ -9,6 +10,7 @@ import {
 } from 'lucide-react';
 import { ColorCustomizer } from './components/ColorCustomizer';
 import { Cube3D } from './components/Cube3D';
+import { CubeAnalyzer } from './components/CubeAnalyzer';
 import { CubeNet2D } from './components/CubeNet2D';
 import { StepPlayer } from './components/StepPlayer';
 import { createSolvedState, generateScramble } from './cube/cubeModel';
@@ -35,7 +37,8 @@ export function App() {
   const [selectedColor, setSelectedColor] = useState<FaceKey>('U');
   const [showCustomizer, setShowCustomizer] = useState(false);
 
-  const [solutionSteps, setSolutionSteps] = useState<MoveStep[] | null>(null);
+  const [viewMode, setViewMode] = useState<'edit' | 'analyze' | 'solve'>('edit');
+  const [solutionSteps, setSolutionSteps] = useState<MoveStep[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSolving, setIsSolving] = useState(false);
 
@@ -67,7 +70,8 @@ export function App() {
     setSize(newSize);
     saveCubeSize(newSize);
     setCubeState(createSolvedState(newSize));
-    setSolutionSteps(null);
+    setViewMode('edit');
+    setSolutionSteps([]);
     setErrorMsg(null);
   };
 
@@ -83,17 +87,19 @@ export function App() {
   const handleScramble = () => {
     const { state } = generateScramble(size);
     setCubeState(state);
-    setSolutionSteps(null);
+    setViewMode('edit');
+    setSolutionSteps([]);
     setErrorMsg(null);
   };
 
   const handleReset = () => {
     setCubeState(createSolvedState(size));
-    setSolutionSteps(null);
+    setViewMode('edit');
+    setSolutionSteps([]);
     setErrorMsg(null);
   };
 
-  const handleSolve = () => {
+  const handleRunSolver = (targetMode: 'analyze' | 'solve') => {
     setErrorMsg(null);
     setIsSolving(true);
 
@@ -103,6 +109,7 @@ export function App() {
       setIsSolving(false);
       if (res.ok) {
         setSolutionSteps(res.steps);
+        setViewMode(targetMode);
       } else {
         setErrorMsg(res.error ?? 'ไม่สามารถแก้รูบิคได้ ลองเช็คสีอีกครั้งนะ');
       }
@@ -161,14 +168,23 @@ export function App() {
       </header>
 
       <main className="app-main">
-        {solutionSteps !== null ? (
+        {viewMode === 'solve' ? (
           <StepPlayer
             size={size}
             initialState={cubeState}
             steps={solutionSteps}
             scheme={scheme}
-            onBackToEdit={() => setSolutionSteps(null)}
+            onBackToEdit={() => setViewMode('edit')}
             onNewScramble={handleScramble}
+          />
+        ) : viewMode === 'analyze' ? (
+          <CubeAnalyzer
+            size={size}
+            state={cubeState}
+            scheme={scheme}
+            steps={solutionSteps}
+            onBackToEdit={() => setViewMode('edit')}
+            onStartSolve={() => setViewMode('solve')}
           />
         ) : (
           <>
@@ -248,18 +264,29 @@ export function App() {
                 </div>
                 <Cube3D size={size} state={cubeState} scheme={scheme} compact />
                 <div className="solve-cta-box">
-                  <button
-                    type="button"
-                    className="primary-btn solve-big-btn"
-                    onClick={handleSolve}
-                    disabled={isSolving}
-                  >
-                    <Sparkles size={22} />
-                    {isSolving ? 'กำลังคิดวิธีแก้...' : 'แก้รูบิคเลย! ✨'}
-                  </button>
+                  <div className="cta-buttons-row">
+                    <button
+                      type="button"
+                      className="secondary-btn analyze-big-btn"
+                      onClick={() => handleRunSolver('analyze')}
+                      disabled={isSolving}
+                    >
+                      <Compass size={20} />
+                      วิเคราะห์โจทย์
+                    </button>
+                    <button
+                      type="button"
+                      className="primary-btn solve-big-btn"
+                      onClick={() => handleRunSolver('solve')}
+                      disabled={isSolving}
+                    >
+                      <Sparkles size={20} />
+                      {isSolving ? 'กำลังคิด...' : 'แก้รูบิคเลย! ✨'}
+                    </button>
+                  </div>
                   {!allCountsValid && (
                     <p className="count-reminder">
-                      💡 อย่าลืมระบายสีให้ครบสีละ {targetPerColor} ช่องก่อนกดแก้นะครับ
+                      💡 อย่าลืมระบายสีให้ครบสีละ {targetPerColor} ช่องก่อนกดวิเคราะห์หรือแก้นะครับ
                     </p>
                   )}
                 </div>

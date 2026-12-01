@@ -1,0 +1,179 @@
+import { FACE_LABELS_TH, FACE_ORDER } from './palettes';
+import type { ColorScheme, CubeSize, FaceKey, MoveStep } from './types';
+
+export interface FaceProgress {
+  face: FaceKey;
+  faceLabel: string;
+  colorName: string;
+  hex: string;
+  matchedCount: number;
+  totalPerFace: number;
+  isSolved: boolean;
+}
+
+export interface QuizOption {
+  move: string;
+  label: string;
+  isCorrect: boolean;
+}
+
+export interface CubeAnalysis {
+  size: CubeSize;
+  totalMoves: number;
+  difficultyLabel: string;
+  difficultyStars: number;
+  solvedFacesCount: number;
+  totalMatchedStickers: number;
+  totalStickers: number;
+  faceProgress: FaceProgress[];
+  bestFace: FaceProgress;
+  crossCount3x3?: number;
+  tips: string[];
+  firstMoveQuiz?: {
+    correctMove: string;
+    correctLabel: string;
+    hint: string;
+    options: QuizOption[];
+  };
+}
+
+function getMoveShortThai(move: string): string {
+  const face = move[0] as FaceKey;
+  const suffix = move.slice(1);
+  const faceName = FACE_LABELS_TH[face].short;
+  if (suffix === '2') return `ด้าน${faceName} 2 ครั้ง (${move})`;
+  if (suffix === "'") return `ด้าน${faceName} ทวนเข็ม/ลง (${move})`;
+  return `ด้าน${faceName} ตามเข็ม/ขึ้น (${move})`;
+}
+
+export function analyzeCube(
+  state: FaceKey[],
+  size: CubeSize,
+  scheme: ColorScheme,
+  steps: MoveStep[]
+): CubeAnalysis {
+  const perFace = size * size;
+  const totalStickers = perFace * 6;
+
+  const faceProgress: FaceProgress[] = FACE_ORDER.map((face, fIdx) => {
+    const offset = fIdx * perFace;
+    // Target color for this face: on 3x3 it's the center sticker; on 2x2 it's the majority color on that face
+    let targetColor: FaceKey = face;
+    if (size === 3) {
+      targetColor = state[offset + 4];
+    } else {
+      const counts = new Map<FaceKey, number>();
+      for (let i = 0; i < perFace; i++) {
+        const c = state[offset + i];
+        counts.set(c, (counts.get(c) ?? 0) + 1);
+      }
+      let bestC = state[offset];
+      let bestN = 0;
+      for (const [c, n] of counts.entries()) {
+        if (n > bestN) {
+          bestN = n;
+          bestC = c;
+        }
+      }
+      targetColor = bestC;
+    }
+
+    let matchedCount = 0;
+    for (let i = 0; i < perFace; i++) {
+      if (state[offset + i] === targetColor) matchedCount++;
+    }
+
+    return {
+      face,
+      faceLabel: FACE_LABELS_TH[face].short,
+      colorName: scheme[targetColor].name,
+      hex: scheme[targetColor].hex,
+      matchedCount,
+      totalPerFace: perFace,
+      isSolved: matchedCount === perFace,
+    };
+  });
+
+  const solvedFacesCount = faceProgress.filter((f) => f.isSolved).length;
+  const totalMatchedStickers = faceProgress.reduce((sum, f) => sum + f.matchedCount, 0);
+  const bestFace = faceProgress.reduce((best, curr) =>
+    curr.matchedCount > best.matchedCount ? curr : best
+  );
+
+  // Check U-face cross for 3x3 (edges at indices 1, 3, 5, 7 matching center 4)
+  let crossCount3x3: number | undefined;
+  if (size === 3) {
+    const uCenter = state[4];
+    crossCount3x3 = [1, 3, 5, 7].filter((idx) => state[idx] === uCenter).length;
+  }
+
+  const totalMoves = steps.length;
+  let difficultyLabel = 'เรียงเสร็จแล้ว!';
+  let difficultyStars = 0;
+  if (totalMoves >= 1 && totalMoves <= 5) {
+    difficultyLabel = 'ง่ายมาก (มือใหม่)';
+    difficultyStars = 1;
+  } else if (totalMoves <= 11) {
+    difficultyLabel = 'ปานกลาง (กำลังสนุก)';
+    difficultyStars = 2;
+  } else if (totalMoves > 11) {
+    difficultyLabel = 'ท้าทาย (ระดับโปร)';
+    difficultyStars = 3;
+  }
+
+  const tips: string[] = [];
+  if (totalMoves === 0) {
+    tips.push('รูบิคเรียงครบทุกด้านแล้ว! ลองกด "สุ่มโจทย์" เพื่อฝึกวิเคราะห์โจทย์ใหม่ได้เลย');
+  } else {
+    tips.push(
+      `ด้านที่มีสีตรงกันมากที่สุดตอนนี้คือ "ด้าน${bestFace.faceLabel}" (${bestFace.matchedCount}/${perFace} ช่อง)`
+    );
+    if (size === 3 && crossCount3x3 !== undefined) {
+      tips.push(
+        `กากบาทด้านบน (Cross): มีชิ้นขอบตรงสีแล้ว ${crossCount3x3}/4 ชิ้น`
+      );
+    }
+    if (totalMoves <= 5) {
+      tips.push('โจทย์นี้สั้นมาก! ใช้แค่ไม่กี่ก้าวก็แก้ได้แล้ว ลองสังเกตแถวที่สีเกือบเต็มดูนะ');
+    } else {
+      const firstFace = FACE_LABELS_TH[steps[0].face].short;
+      tips.push(
+        `เคล็ดลับ: เวลาเริ่มแก้ ให้ลองมองหาชิ้นที่จะจับคู่กันได้บน "ด้าน${firstFace}" ก่อน`
+      );
+    }
+  }
+
+  let firstMoveQuiz: CubeAnalysis['firstMoveQuiz'];
+  if (steps.length > 0) {
+    const correctMove = steps[0].move;
+    const pool = size === 2 ? ['U', "U'", 'R', "R'", 'F', "F'"] : ['U', "U'", 'R', "R'", 'F', "F'", 'L', 'D'];
+    const distractors = pool.filter((m) => m[0] !== correctMove[0]).slice(0, 2);
+    // Deterministic-friendly order based on move char code so it doesn't jump on re-render
+    const rawOptions = [correctMove, ...distractors].sort((a, b) => a.localeCompare(b));
+    firstMoveQuiz = {
+      correctMove,
+      correctLabel: steps[0].thaiTitle,
+      hint: `ลองสังเกตแถวของ "ด้าน${FACE_LABELS_TH[steps[0].face].short}" ดูนะ!`,
+      options: rawOptions.map((m) => ({
+        move: m,
+        label: getMoveShortThai(m),
+        isCorrect: m === correctMove,
+      })),
+    };
+  }
+
+  return {
+    size,
+    totalMoves,
+    difficultyLabel,
+    difficultyStars,
+    solvedFacesCount,
+    totalMatchedStickers,
+    totalStickers,
+    faceProgress,
+    bestFace,
+    crossCount3x3,
+    tips,
+    firstMoveQuiz,
+  };
+}

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { analyzeCube } from './analyzer';
 import { applyMoves, createSolvedState, generateScramble, isSolvedState } from './cubeModel';
 import { PALETTE_PRESETS } from './palettes';
 import { solve2x2 } from './solver2x2';
@@ -80,5 +81,27 @@ describe('3x3 Solver & Cube Model', () => {
     const res = solve3x3(bad, standardScheme);
     expect(res.ok).toBe(false);
     expect(res.error).toContain('ช่องตรงกลาง');
+  });
+});
+
+describe('Cube Analyzer', () => {
+  it('analyzes a 1-move 2x2 scramble with 1 star difficulty and quiz', () => {
+    const state = applyMoves(createSolvedState(2), 2, ['R']);
+    const res = solve2x2(state, standardScheme);
+    expect(res.ok).toBe(true);
+    const analysis = analyzeCube(state, 2, standardScheme, res.steps);
+    expect(analysis.totalMoves).toBe(1);
+    expect(analysis.difficultyStars).toBe(1);
+    expect(analysis.solvedFacesCount).toBe(2);
+    expect(analysis.firstMoveQuiz?.correctMove).toBe("R'");
+    expect(analysis.firstMoveQuiz?.options.some((o) => o.isCorrect)).toBe(true);
+  });
+
+  it('analyzes a solved 3x3 cube with crossCount3x3 = 4', () => {
+    const state = createSolvedState(3);
+    const analysis = analyzeCube(state, 3, standardScheme, []);
+    expect(analysis.solvedFacesCount).toBe(6);
+    expect(analysis.crossCount3x3).toBe(4);
+    expect(analysis.firstMoveQuiz).toBeUndefined();
   });
 });
