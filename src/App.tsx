@@ -15,9 +15,11 @@ import { createSolvedState, generateScramble } from './cube/cubeModel';
 import {
   FACE_LABELS_TH,
   FACE_ORDER,
-  PALETTE_PRESETS,
-  cloneScheme,
   getContrastTextColor,
+  loadActiveScheme,
+  loadSavedCubeSize,
+  saveActiveScheme,
+  saveCubeSize,
 } from './cube/palettes';
 import { solve2x2 } from './cube/solver2x2';
 import { ensure3x3SolverReady, solve3x3 } from './cube/solver3x3';
@@ -25,11 +27,11 @@ import type { ColorScheme, CubeSize, FaceKey, MoveStep } from './cube/types';
 import './App.css';
 
 export function App() {
-  const [size, setSize] = useState<CubeSize>(3);
-  const [scheme, setScheme] = useState<ColorScheme>(() =>
-    cloneScheme(PALETTE_PRESETS[0].colors)
+  const [size, setSize] = useState<CubeSize>(() => loadSavedCubeSize());
+  const [scheme, setScheme] = useState<ColorScheme>(() => loadActiveScheme());
+  const [cubeState, setCubeState] = useState<FaceKey[]>(() =>
+    createSolvedState(loadSavedCubeSize())
   );
-  const [cubeState, setCubeState] = useState<FaceKey[]>(() => createSolvedState(3));
   const [selectedColor, setSelectedColor] = useState<FaceKey>('U');
   const [showCustomizer, setShowCustomizer] = useState(false);
 
@@ -63,6 +65,7 @@ export function App() {
   const handleChangeSize = (newSize: CubeSize) => {
     if (newSize === size) return;
     setSize(newSize);
+    saveCubeSize(newSize);
     setCubeState(createSolvedState(newSize));
     setSolutionSteps(null);
     setErrorMsg(null);
@@ -271,6 +274,7 @@ export function App() {
           scheme={scheme}
           onChange={(next) => {
             setScheme(next);
+            saveActiveScheme(next);
             setErrorMsg(null);
           }}
           onClose={() => setShowCustomizer(false)}

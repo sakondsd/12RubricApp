@@ -110,3 +110,86 @@ export function getContrastTextColor(hex: string): string {
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   return luminance > 0.62 ? '#1E293B' : '#FFFFFF';
 }
+
+export interface SavedPalette {
+  id: string;
+  name: string;
+  colors: ColorScheme;
+}
+
+const ACTIVE_SCHEME_KEY = 'rubik_active_scheme_v1';
+const SAVED_PALETTES_KEY = 'rubik_saved_palettes_v1';
+const CUBE_SIZE_KEY = 'rubik_cube_size_v1';
+
+function isValidScheme(obj: unknown): obj is ColorScheme {
+  if (!obj || typeof obj !== 'object') return false;
+  const rec = obj as Record<string, unknown>;
+  return FACE_ORDER.every((f) => {
+    const c = rec[f] as { name?: unknown; hex?: unknown } | undefined;
+    return c && typeof c.name === 'string' && typeof c.hex === 'string';
+  });
+}
+
+export function loadActiveScheme(): ColorScheme {
+  try {
+    const raw = window.localStorage.getItem(ACTIVE_SCHEME_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (isValidScheme(parsed)) return parsed;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return cloneScheme(PALETTE_PRESETS[0].colors);
+}
+
+export function saveActiveScheme(scheme: ColorScheme): void {
+  try {
+    window.localStorage.setItem(ACTIVE_SCHEME_KEY, JSON.stringify(scheme));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function loadSavedPalettes(): SavedPalette[] {
+  try {
+    const raw = window.localStorage.getItem(SAVED_PALETTES_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.filter(
+          (p) => p && typeof p.id === 'string' && typeof p.name === 'string' && isValidScheme(p.colors)
+        );
+      }
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return [];
+}
+
+export function saveSavedPalettes(list: SavedPalette[]): void {
+  try {
+    window.localStorage.setItem(SAVED_PALETTES_KEY, JSON.stringify(list));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function loadSavedCubeSize(): 2 | 3 {
+  try {
+    const raw = window.localStorage.getItem(CUBE_SIZE_KEY);
+    if (raw === '2') return 2;
+  } catch {
+    // Ignore storage errors
+  }
+  return 3;
+}
+
+export function saveCubeSize(size: 2 | 3): void {
+  try {
+    window.localStorage.setItem(CUBE_SIZE_KEY, String(size));
+  } catch {
+    // Ignore storage errors
+  }
+}
