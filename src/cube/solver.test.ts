@@ -43,6 +43,22 @@ describe('2x2 Solver & Cube Model', () => {
     expect(isSolvedState(finalState, 2)).toBe(true);
   });
 
+  it('solves a 2x2 cube even with a mirrored/swapped color scheme', () => {
+    // Swap L and R colors in the cube itself (like a custom/mirrored 2x2)
+    const mirroredSolved = createSolvedState(2).map((c) =>
+      c === 'L' ? 'R' : c === 'R' ? 'L' : c
+    );
+    const scrambled = applyMoves(mirroredSolved, 2, ['R', 'U', "F'", 'R2', 'U']);
+    const res = solve2x2(scrambled, standardScheme);
+    expect(res.ok).toBe(true);
+    const finalState = applyMoves(
+      scrambled,
+      2,
+      res.steps.map((s) => s.move)
+    );
+    expect(isSolvedState(finalState, 2)).toBe(true);
+  });
+
   it('returns friendly error for invalid 2x2 color counts', () => {
     const bad = createSolvedState(2);
     bad[0] = 'R';

@@ -1,9 +1,26 @@
 import { applyMove, createSolvedState, isSolvedState } from './cubeModel';
 import { translateMove } from './moveTranslator';
-import { FACE_LABELS_TH, FACE_ORDER } from './palettes';
+import { FACE_ORDER } from './palettes';
 import type { ColorScheme, FaceKey, SolveResult } from './types';
 
 const MOVES_2X2 = ['U', "U'", 'U2', 'R', "R'", 'R2', 'F', "F'", 'F2'];
+
+// Remaining 7 corner sticker-index triples on 2x2 (excluding fixed DBL: [14, 23, 18])
+const OTHER_7_CORNERS: [number, number, number][] = [
+  [0, 16, 21], // UBL
+  [1, 20, 5],  // UBR
+  [2, 8, 17],  // UFL
+  [3, 4, 9],   // UFR
+  [12, 19, 10], // DFL
+  [13, 11, 6],  // DFR
+  [15, 7, 22],  // DBR
+];
+
+function cornerSignature(state: FaceKey[]): string {
+  return OTHER_7_CORNERS.map(([a, b, c]) => [state[a], state[b], state[c]].sort().join(''))
+    .sort()
+    .join('|');
+}
 
 function invertMove(move: string): string {
   if (move.endsWith('2')) return move;
@@ -42,6 +59,68 @@ function getAll24SolvedOrientations(): FaceKey[][] {
 
 const ALL_24_SOLVED = getAll24SolvedOrientations();
 
+function buildSolved2x2FromFaceColors(faceColors: Record<FaceKey, FaceKey>): FaceKey[] {
+  const out: FaceKey[] = [];
+  for (const face of FACE_ORDER) {
+    for (let i = 0; i < 4; i++) {
+      out.push(faceColors[face]);
+    }
+  }
+  return out;
+}
+
+function findTargetSolved2x2(state: FaceKey[]): { target?: FaceKey[]; reason?: string } {
+  const cD = state[14];
+  const cB = state[23];
+  const cL = state[18];
+
+  if (cD === cB || cD === cL || cB === cL) {
+    return { reason: 'duplicate_dbl' };
+  }
+
+  const inputSig = cornerSignature(state);
+
+  // 1. Prefer the exact user ColorScheme orientation if it matches DBL & corners
+  const exactMatch = ALL_24_SOLVED.find(
+    (s) =>
+      s[14] === cD &&
+      s[23] === cB &&
+      s[18] === cL &&
+      cornerSignature(s) === inputSig
+  );
+  if (exactMatch) {
+    return { target: exactMatch };
+  }
+
+  // 2. Otherwise infer from the 6 permutations of the remaining 3 colors on (U, R, F)
+  // This handles any custom/mirrored/Japanese 2x2 color arrangement automatically!
+  const remaining = FACE_ORDER.filter((c) => c !== cD && c !== cB && c !== cL);
+  const perms: [FaceKey, FaceKey, FaceKey][] = [
+    [remaining[0], remaining[1], remaining[2]],
+    [remaining[0], remaining[2], remaining[1]],
+    [remaining[1], remaining[0], remaining[2]],
+    [remaining[1], remaining[2], remaining[0]],
+    [remaining[2], remaining[0], remaining[1]],
+    [remaining[2], remaining[1], remaining[0]],
+  ];
+
+  for (const [cU, cR, cF] of perms) {
+    const candidate = buildSolved2x2FromFaceColors({
+      U: cU,
+      R: cR,
+      F: cF,
+      D: cD,
+      L: cL,
+      B: cB,
+    });
+    if (cornerSignature(candidate) === inputSig) {
+      return { target: candidate };
+    }
+  }
+
+  return { reason: 'mismatch_corners' };
+}
+
 export function solve2x2(state: FaceKey[], scheme: ColorScheme): SolveResult {
   if (state.length !== 24) {
     return { ok: false, steps: [], error: 'ข้อมูลรูบิค 2×2 ไม่ครบ 24 ช่อง' };
@@ -57,7 +136,7 @@ export function solve2x2(state: FaceKey[], scheme: ColorScheme): SolveResult {
       return {
         ok: false,
         steps: [],
-        error: `สี "${scheme[f].name}" (${FACE_LABELS_TH[f].short}) มี ${counts[f]} ช่อง (ต้องมีทั้งหมด 4 ช่องเท่ากันทุกสีนะ)`,
+        error: `สี "${scheme[f].name}" มี ${counts[f]} ช่อง (ต้องมีทั้งหมด 4 ช่องเท่ากันทุกสีนะ)`,
       };
     }
   }
@@ -66,17 +145,22 @@ export function solve2x2(state: FaceKey[], scheme: ColorScheme): SolveResult {
     return { ok: true, steps: [] };
   }
 
-  // Find target solved orientation matching the fixed DBL corner: D[14], B[23], L[18]
-  const target = ALL_24_SOLVED.find(
-    (s) => s[14] === state[14] && s[23] === state[23] && s[18] === state[18]
-  );
+  const { target, reason } = findTargetSolved2x2(state);
 
   if (!target) {
+    if (reason === 'duplicate_dbl') {
+      return {
+        ok: false,
+        steps: [],
+        error:
+          'มุมด้านซ้าย-หลัง-ล่าง มีสีเดียวกันซ้ำอยู่ในชิ้นเดียว ลองเช็คสี 3 ด้านของมุมนั้นอีกครั้งนะ',
+      };
+    }
     return {
       ok: false,
       steps: [],
       error:
-        'มุมของรูบิคไม่ตรงกับชุดสีที่เลือกไว้ ลองเช็คสีที่มุมซ้าย-หลัง-ล่าง หรือตรวจสอบว่าเลือกชุดสีตรงกับรูบิคของน้องหรือยังนะ',
+        'สีของชิ้นมุมบางชิ้นอาจใส่สลับด้านกัน (เป็นไปไม่ได้ตามรูปทรงรูบิคจริง) ลองเช็คสีแต่ละด้านอีกครั้งนะ',
     };
   }
 
@@ -102,7 +186,6 @@ export function solve2x2(state: FaceKey[], scheme: ColorScheme): SolveResult {
   let meetKey: string | null = null;
 
   for (let depth = 0; depth < 12 && !meetKey; depth++) {
-    // Expand smaller frontier
     if (fwdFrontier.length <= bwdFrontier.length) {
       const nextFrontier: typeof fwdFrontier = [];
       for (const node of fwdFrontier) {
@@ -149,11 +232,10 @@ export function solve2x2(state: FaceKey[], scheme: ColorScheme): SolveResult {
       ok: false,
       steps: [],
       error:
-        'รูบิคนี้อาจมีชิ้นส่วนที่บิดหรือสลับกันผิดตำแหน่ง (ไม่สามารถแก้ได้ตามปกติ) ลองเช็คสีทุกด้านอีกครั้งนะ',
+        'รูบิคนี้อาจมีมุมที่ถูกบิดค้างไว้ 1 มุม (ไม่สามารถแก้ได้โดยไม่บิดมุมกลับ) ลองเช็คสีทุกด้านอีกครั้งนะ',
     };
   }
 
-  // Reconstruct forward path
   const fwdMoves: string[] = [];
   let curr: string | null = meetKey;
   while (curr) {
@@ -164,7 +246,6 @@ export function solve2x2(state: FaceKey[], scheme: ColorScheme): SolveResult {
   }
   fwdMoves.reverse();
 
-  // Reconstruct backward path (invert each move)
   const bwdMoves: string[] = [];
   curr = meetKey;
   while (curr) {
