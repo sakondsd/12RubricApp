@@ -8,10 +8,20 @@ import {
   RotateCcw,
   Sparkles,
   Trophy,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { applyMove } from '../cube/cubeModel';
 import { explainMoveStory } from '../cube/analyzer';
 import type { ColorScheme, CubeSize, FaceKey, MoveStep } from '../cube/types';
+import {
+  isSpeechSupported,
+  loadVoiceEnabled,
+  saveVoiceEnabled,
+  speakThai,
+  stopSpeaking,
+} from '../utils/speech';
+import { CartoonMascot } from './CartoonMascot';
 import { Cube3D } from './Cube3D';
 import { MoveGuideDiagram } from './MoveArrowSvg';
 
@@ -34,6 +44,9 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
 }) => {
   const [stepIndex, setStepIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState<boolean>(() => loadVoiceEnabled());
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const speechAvailable = isSpeechSupported();
 
   // Precompute cube state at every step 0..steps.length
   const timeline = useMemo(() => {
@@ -66,17 +79,44 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
         )
       : null;
 
+  const spokenText = useMemo(() => {
+    if (isDone) {
+      return 'เก่งมากเลย! แก้รูบิคสำเร็จแล้ว เย้!';
+    }
+    if (!currentStep || !moveStory) return '';
+    return `ขั้นที่ ${stepIndex + 1} ${currentStep.thaiTitle}. ${moveStory.now}. ${moveStory.why}`;
+  }, [isDone, currentStep, moveStory, stepIndex]);
+
+  useEffect(() => {
+    if (!voiceEnabled || !spokenText) {
+      stopSpeaking();
+      setIsSpeaking(false);
+      return;
+    }
+    speakThai(spokenText, {
+      onStart: () => setIsSpeaking(true),
+      onEnd: () => setIsSpeaking(false),
+    });
+  }, [voiceEnabled, spokenText]);
+
+  useEffect(() => {
+    return () => {
+      stopSpeaking();
+    };
+  }, []);
+
   useEffect(() => {
     if (!isPlaying) return;
     if (isDone) {
       setIsPlaying(false);
       return;
     }
+    const delayMs = voiceEnabled && speechAvailable ? 5200 : 1800;
     const timer = window.setTimeout(() => {
       setStepIndex((i) => Math.min(steps.length, i + 1));
-    }, 1600);
+    }, delayMs);
     return () => window.clearTimeout(timer);
-  }, [isPlaying, isDone, stepIndex, steps.length]);
+  }, [isPlaying, isDone, stepIndex, steps.length, voiceEnabled, speechAvailable]);
 
   useEffect(() => {
     if (isDone) {
@@ -94,20 +134,58 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
 
   const progressPct = steps.length === 0 ? 100 : Math.round((stepIndex / steps.length) * 100);
 
+  const toggleVoice = () => {
+    const next = !voiceEnabled;
+    setVoiceEnabled(next);
+    saveVoiceEnabled(next);
+    if (!next) {
+      stopSpeaking();
+      setIsSpeaking(false);
+    }
+  };
+
+  const replaySpeech = () => {
+    if (!spokenText) return;
+    speakThai(spokenText, {
+      onStart: () => setIsSpeaking(true),
+      onEnd: () => setIsSpeaking(false),
+    });
+  };
+
   return (
     <div className="solver-view">
       <div className="solver-top-bar">
-        <button type="button" className="secondary-btn" onClick={onBackToEdit}>
+        <button
+          type="button"
+          className="secondary-btn"
+          onClick={() => {
+            stopSpeaking();
+            onBackToEdit();
+          }}
+        >
           <ChevronLeft size={18} /> กลับไปแก้สี
         </button>
-        <div className="progress-pill">
-          <span>
-            {isDone
-              ? 'สำเร็จแล้ว! 🎉'
-              : `ขั้นตอนที่ ${stepIndex + 1} จาก ${steps.length}`}
-          </span>
-          <div className="progress-track">
-            <div className="progress-fill" style={{ width: `${progressPct}%` }} />
+
+        <div className="solver-top-right">
+          {speechAvailable && (
+            <button
+              type="button"
+              className={`voice-toggle-btn ${voiceEnabled ? 'on' : 'off'}`}
+              onClick={toggleVoice}
+            >
+              {voiceEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
+              <span>{voiceEnabled ? 'เสียงพากย์: เปิด' : 'เสียงพากย์: ปิด'}</span>
+            </button>
+          )}
+          <div className="progress-pill">
+            <span>
+              {isDone
+                ? 'สำเร็จแล้ว! 🎉'
+                : `ขั้นตอนที่ ${stepIndex + 1} จาก ${steps.length}`}
+            </span>
+            <div className="progress-track">
+              <div className="progress-fill" style={{ width: `${progressPct}%` }} />
+            </div>
           </div>
         </div>
       </div>
@@ -141,8 +219,11 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
         <div className="solver-instruction-card">
           {isDone ? (
             <div className="celebration-box">
-              <div className="trophy-circle">
-                <Trophy size={48} />
+              <div className="celebration-mascot-row">
+                <CartoonMascot isSpeaking={isSpeaking} isCelebrating />
+                <div className="trophy-circle">
+                  <Trophy size={44} />
+                </div>
               </div>
               <h2>เก่งมาก! แก้รูบิคสำเร็จแล้ว! 🎉</h2>
               <p>
@@ -168,11 +249,25 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
               <>
                 <div className="step-badge-row">
                   <span className="step-number-badge">ขั้นที่ {stepIndex + 1}</span>
-                  <span className="notation-badge">สัญลักษณ์: {currentStep.move}</span>
+                  <div className="step-badge-actions">
+                    {speechAvailable && (
+                      <button
+                        type="button"
+                        className="mini-chip-btn speak-again-btn"
+                        onClick={replaySpeech}
+                      >
+                        <Volume2 size={14} /> ฟังเสียง
+                      </button>
+                    )}
+                    <span className="notation-badge">สัญลักษณ์: {currentStep.move}</span>
+                  </div>
                 </div>
 
                 <div className="step-instruction-hero">
-                  <MoveGuideDiagram step={currentStep} />
+                  <div className="hero-visual-col">
+                    <CartoonMascot isSpeaking={isSpeaking} />
+                    <MoveGuideDiagram step={currentStep} />
+                  </div>
                   <div className="step-hero-text">
                     <h2 className="step-thai-title">{currentStep.thaiTitle}</h2>
                     <p className="step-thai-detail">{currentStep.thaiDetail}</p>

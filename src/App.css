@@ -1788,6 +1788,159 @@
   color: #15803d;
 }
 
+/* Voice Narration & Cartoon Mascot */
+.solver-top-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.voice-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 2px solid #cbd5e1;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  transition: all 0.12s ease;
+}
+
+.voice-toggle-btn.on {
+  background: #eff6ff;
+  border-color: #60a5fa;
+  color: #1d4ed8;
+}
+
+.voice-toggle-btn.off {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #64748b;
+}
+
+.step-badge-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.speak-again-btn {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+.hero-visual-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.celebration-mascot-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+.celebration-mascot-row .trophy-circle {
+  margin: 0;
+}
+
+.mascot-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.mascot-svg {
+  width: 84px;
+  height: 84px;
+  transition: transform 0.2s ease;
+}
+
+.mascot-wrap.speaking .mascot-svg {
+  animation: mascotBounce 0.55s infinite ease-in-out;
+}
+
+.mascot-wrap.celebrating .mascot-svg {
+  animation: mascotJump 0.7s infinite ease-in-out;
+}
+
+.mascot-mouth-talk {
+  transform-origin: 60px 68px;
+  animation: mouthTalk 0.28s infinite alternate ease-in-out;
+}
+
+.mascot-eyes {
+  transform-origin: 60px 52px;
+  animation: eyeBlink 4s infinite;
+}
+
+.mascot-name-tag {
+  font-size: 0.7rem;
+  font-weight: 800;
+  background: #e0f2fe;
+  color: #0369a1;
+  padding: 1px 8px;
+  border-radius: 999px;
+}
+
+@keyframes mascotBounce {
+  0%, 100% {
+    transform: translateY(0) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(1deg);
+  }
+}
+
+@keyframes mascotJump {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-8px) scale(1.04);
+  }
+}
+
+@keyframes mouthTalk {
+  0% {
+    transform: scaleY(0.45);
+  }
+  100% {
+    transform: scaleY(1.15);
+  }
+}
+
+@keyframes eyeBlink {
+  0%, 94%, 100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+
+@media (max-width: 540px) {
+  .step-instruction-hero {
+    flex-direction: column;
+    text-align: left;
+  }
+
+  .hero-visual-col {
+    flex-direction: row;
+    justify-content: center;
+    width: 100%;
+  }
+}
+
 /* Responsive */
 @media (max-width: 860px) {
   .workspace-grid,
