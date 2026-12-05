@@ -3,6 +3,7 @@ import confetti from 'canvas-confetti';
 import {
   ChevronLeft,
   ChevronRight,
+  Home,
   Pause,
   Play,
   RotateCcw,
@@ -163,7 +164,7 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
             onBackToEdit();
           }}
         >
-          <ChevronLeft size={18} /> กลับไปแก้สี
+          <Home size={18} /> หน้าแรก
         </button>
 
         <div className="solver-top-right">

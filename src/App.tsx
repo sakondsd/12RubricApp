@@ -3,6 +3,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Compass,
+  Home,
   Palette,
   RotateCcw,
   Shuffle,
@@ -25,6 +26,7 @@ import {
 } from './cube/palettes';
 import { solve2x2 } from './cube/solver2x2';
 import { ensure3x3SolverReady, solve3x3 } from './cube/solver3x3';
+import { stopSpeaking } from './utils/speech';
 import type { ColorScheme, CubeSize, FaceKey, MoveStep } from './cube/types';
 import './App.css';
 
@@ -118,10 +120,21 @@ export function App() {
     }, 20);
   };
 
+  const handleGoHome = () => {
+    stopSpeaking();
+    setViewMode('edit');
+    setErrorMsg(null);
+  };
+
   return (
     <div className="app-shell">
       <header className="app-header">
-        <div className="brand">
+        <button
+          type="button"
+          className="brand brand-home-btn"
+          onClick={handleGoHome}
+          title="กลับหน้าแรก"
+        >
           <span className="brand-logo" aria-hidden="true">
             🧩
           </span>
@@ -129,9 +142,19 @@ export function App() {
             <h1>นักแก้รูบิคน้อย</h1>
             <p className="brand-sub">ฝึกแก้รูบิค 2×2 และ 3×3 ทีละขั้น เข้าใจง่ายสำหรับเด็ก</p>
           </div>
-        </div>
+        </button>
 
         <div className="header-controls">
+          {viewMode !== 'edit' && (
+            <button
+              type="button"
+              className="home-nav-btn"
+              onClick={handleGoHome}
+            >
+              <Home size={18} />
+              <span>หน้าแรก</span>
+            </button>
+          )}
           <div className="size-switcher" role="group" aria-label="เลือกขนาดรูบิค">
             <button
               type="button"

@@ -1783,6 +1783,32 @@
   color: #c2410c;
 }
 
+.brand-home-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+}
+
+.home-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #eff6ff;
+  border: 2px solid #93c5fd;
+  color: #1d4ed8;
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding: 8px 14px;
+  border-radius: 14px;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.home-nav-btn:hover {
+  background: #dbeafe;
+  transform: translateY(-1px);
+}
+
 .story-badge.why {
   background: #dcfce7;
   color: #15803d;

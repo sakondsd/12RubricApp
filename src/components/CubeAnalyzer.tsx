@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
-  ChevronLeft,
   Compass,
+  Home,
   Lightbulb,
   Sparkles,
   Star,
@@ -44,7 +44,7 @@ export const CubeAnalyzer: React.FC<CubeAnalyzerProps> = ({
     <div className="analyzer-view">
       <div className="solver-top-bar">
         <button type="button" className="secondary-btn" onClick={onBackToEdit}>
-          <ChevronLeft size={18} /> กลับไปแก้สี
+          <Home size={18} /> หน้าแรก
         </button>
         <div className="analyzer-header-title">
           <Compass size={20} className="icon-accent" />
