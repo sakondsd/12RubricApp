@@ -82,10 +82,14 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
 
   const spokenText = useMemo(() => {
     if (isDone) {
-      return 'เก่งมากเลย! แก้รูบิคสำเร็จแล้ว เย้!';
+      return 'เย้! เก่งสุดๆ ไปเลยครับ! น้องแก้รูบิคสำเร็จครบทุกด้านแล้วครับผม!';
     }
     if (!currentStep || !moveStory) return '';
-    return `ขั้นที่ ${stepIndex + 1} ${currentStep.thaiTitle}. ${moveStory.now}. ${moveStory.why}`;
+    const intro =
+      stepIndex === 0
+        ? 'มาเริ่มกันเลยนะครับ! ขั้นที่ 1'
+        : `เก่งมากครับ! ต่อไปขั้นที่ ${stepIndex + 1} นะครับ`;
+    return `${intro} ... ${currentStep.thaiTitle}ครับ ... ${moveStory.now} ... ${moveStory.why}`;
   }, [isDone, currentStep, moveStory, stepIndex]);
 
   useEffect(() => {
