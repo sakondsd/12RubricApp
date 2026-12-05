@@ -167,14 +167,6 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
     }
   };
 
-  const replaySpeech = () => {
-    if (!spokenText) return;
-    speakThai(spokenText, {
-      onStart: () => setIsSpeaking(true),
-      onEnd: () => setIsSpeaking(false),
-    });
-  };
-
   return (
     <div className="solver-view">
       <div className="solver-top-bar">
@@ -190,14 +182,6 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
         </button>
 
         <div className="solver-top-right">
-          <button
-            type="button"
-            className={`voice-toggle-btn ${voiceEnabled ? 'on' : 'off'}`}
-            onClick={toggleVoice}
-          >
-            {voiceEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
-            <span>{voiceEnabled ? 'ปิดเสียง' : 'เปิดเสียง'}</span>
-          </button>
           <div className="progress-pill">
             <span>
               {isDone
@@ -247,15 +231,14 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
                   ขั้นที่ 0: มองภาพรวมก่อนเริ่ม
                 </span>
                 <div className="step-badge-actions">
-                  {speechAvailable && (
-                    <button
-                      type="button"
-                      className="mini-chip-btn speak-again-btn"
-                      onClick={replaySpeech}
-                    >
-                      <Volume2 size={14} /> ฟังเสียง
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    className={`voice-toggle-btn ${voiceEnabled ? 'on' : 'off'}`}
+                    onClick={toggleVoice}
+                  >
+                    {voiceEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+                    <span>{voiceEnabled ? 'เสียง: เปิด' : 'เสียง: ปิด'}</span>
+                  </button>
                   <span className="notation-badge">
                     {overview.difficultyStars > 0
                       ? '⭐'.repeat(overview.difficultyStars)
@@ -335,15 +318,14 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
                 <div className="step-badge-row">
                   <span className="step-number-badge">ขั้นที่ {stepIndex + 1}</span>
                   <div className="step-badge-actions">
-                    {speechAvailable && (
-                      <button
-                        type="button"
-                        className="mini-chip-btn speak-again-btn"
-                        onClick={replaySpeech}
-                      >
-                        <Volume2 size={14} /> ฟังเสียง
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className={`voice-toggle-btn ${voiceEnabled ? 'on' : 'off'}`}
+                      onClick={toggleVoice}
+                    >
+                      {voiceEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+                      <span>{voiceEnabled ? 'เสียง: เปิด' : 'เสียง: ปิด'}</span>
+                    </button>
                     <span className="notation-badge">สัญลักษณ์: {currentStep.move}</span>
                   </div>
                 </div>

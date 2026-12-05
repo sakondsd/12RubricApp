@@ -8,8 +8,6 @@ import {
   RotateCcw,
   Shuffle,
   Sparkles,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 import { ColorCustomizer } from './components/ColorCustomizer';
 import { Cube3D } from './components/Cube3D';
@@ -183,16 +181,6 @@ export function App() {
               3×3 (คลาสสิก)
             </button>
           </div>
-
-          <button
-            type="button"
-            className={`voice-toggle-btn ${voiceEnabled ? 'on' : 'off'}`}
-            onClick={handleToggleVoice}
-            title={voiceEnabled ? 'กดเพื่อปิดเสียงพากย์' : 'กดเพื่อเปิดเสียงพากย์'}
-          >
-            {voiceEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
-            <span>{voiceEnabled ? 'ปิดเสียง' : 'เปิดเสียง'}</span>
-          </button>
 
           <button
             type="button"
