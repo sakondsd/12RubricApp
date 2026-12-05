@@ -8,6 +8,8 @@ import {
   RotateCcw,
   Shuffle,
   Sparkles,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { ColorCustomizer } from './components/ColorCustomizer';
 import { Cube3D } from './components/Cube3D';
@@ -26,7 +28,7 @@ import {
 } from './cube/palettes';
 import { solve2x2 } from './cube/solver2x2';
 import { ensure3x3SolverReady, solve3x3 } from './cube/solver3x3';
-import { stopSpeaking } from './utils/speech';
+import { loadVoiceEnabled, saveVoiceEnabled, stopSpeaking } from './utils/speech';
 import type { ColorScheme, CubeSize, FaceKey, MoveStep } from './cube/types';
 import './App.css';
 
@@ -40,6 +42,7 @@ export function App() {
   const [inputMode, setInputMode] = useState<'3d' | 'guided' | 'net'>('3d');
   const [activeEditFace, setActiveEditFace] = useState<FaceKey>('F');
   const [showCustomizer, setShowCustomizer] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState<boolean>(() => loadVoiceEnabled());
 
   const [viewMode, setViewMode] = useState<'edit' | 'analyze' | 'solve'>('edit');
   const [solutionSteps, setSolutionSteps] = useState<MoveStep[]>([]);
@@ -126,6 +129,15 @@ export function App() {
     setErrorMsg(null);
   };
 
+  const handleToggleVoice = () => {
+    const next = !voiceEnabled;
+    setVoiceEnabled(next);
+    saveVoiceEnabled(next);
+    if (!next) {
+      stopSpeaking();
+    }
+  };
+
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -174,6 +186,16 @@ export function App() {
 
           <button
             type="button"
+            className={`voice-toggle-btn ${voiceEnabled ? 'on' : 'off'}`}
+            onClick={handleToggleVoice}
+            title={voiceEnabled ? 'กดเพื่อปิดเสียงพากย์' : 'กดเพื่อเปิดเสียงพากย์'}
+          >
+            {voiceEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
+            <span>{voiceEnabled ? 'ปิดเสียง' : 'เปิดเสียง'}</span>
+          </button>
+
+          <button
+            type="button"
             className="palette-trigger-btn"
             onClick={() => setShowCustomizer(true)}
           >
@@ -199,6 +221,8 @@ export function App() {
             initialState={cubeState}
             steps={solutionSteps}
             scheme={scheme}
+            voiceEnabled={voiceEnabled}
+            onToggleVoice={handleToggleVoice}
             onBackToEdit={() => setViewMode('edit')}
             onNewScramble={handleScramble}
           />

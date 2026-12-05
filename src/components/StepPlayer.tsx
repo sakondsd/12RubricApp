@@ -17,8 +17,6 @@ import { explainMoveStory } from '../cube/analyzer';
 import type { ColorScheme, CubeSize, FaceKey, MoveStep } from '../cube/types';
 import {
   isSpeechSupported,
-  loadVoiceEnabled,
-  saveVoiceEnabled,
   speakThai,
   stopSpeaking,
 } from '../utils/speech';
@@ -31,6 +29,8 @@ interface StepPlayerProps {
   initialState: FaceKey[];
   steps: MoveStep[];
   scheme: ColorScheme;
+  voiceEnabled: boolean;
+  onToggleVoice: () => void;
   onBackToEdit: () => void;
   onNewScramble: () => void;
 }
@@ -40,12 +40,13 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
   initialState,
   steps,
   scheme,
+  voiceEnabled,
+  onToggleVoice,
   onBackToEdit,
   onNewScramble,
 }) => {
   const [stepIndex, setStepIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [voiceEnabled, setVoiceEnabled] = useState<boolean>(() => loadVoiceEnabled());
   const [isSpeaking, setIsSpeaking] = useState(false);
   const speechAvailable = isSpeechSupported();
 
@@ -140,11 +141,8 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
   const progressPct = steps.length === 0 ? 100 : Math.round((stepIndex / steps.length) * 100);
 
   const toggleVoice = () => {
-    const next = !voiceEnabled;
-    setVoiceEnabled(next);
-    saveVoiceEnabled(next);
-    if (!next) {
-      stopSpeaking();
+    onToggleVoice();
+    if (voiceEnabled) {
       setIsSpeaking(false);
     }
   };
@@ -172,16 +170,14 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
         </button>
 
         <div className="solver-top-right">
-          {speechAvailable && (
-            <button
-              type="button"
-              className={`voice-toggle-btn ${voiceEnabled ? 'on' : 'off'}`}
-              onClick={toggleVoice}
-            >
-              {voiceEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
-              <span>{voiceEnabled ? 'เสียงพากย์: เปิด' : 'เสียงพากย์: ปิด'}</span>
-            </button>
-          )}
+          <button
+            type="button"
+            className={`voice-toggle-btn ${voiceEnabled ? 'on' : 'off'}`}
+            onClick={toggleVoice}
+          >
+            {voiceEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
+            <span>{voiceEnabled ? 'ปิดเสียง' : 'เปิดเสียง'}</span>
+          </button>
           <div className="progress-pill">
             <span>
               {isDone
