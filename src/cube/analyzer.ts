@@ -239,6 +239,78 @@ function getDistinctColorsOnFace(
     .map((c) => `"${scheme[c].name}"`);
 }
 
+export interface Step0Overview {
+  totalMoves: number;
+  difficultyLabel: string;
+  difficultyStars: number;
+  solvedFacesCount: number;
+  bestFaceLabel: string;
+  bestColorName: string;
+  bestMatched: number;
+  totalPerFace: number;
+  crossCount3x3?: number;
+  phases: { rangeLabel: string; summary: string }[];
+  spokenSummary: string;
+}
+
+export function buildStep0Overview(
+  state: FaceKey[],
+  size: CubeSize,
+  scheme: ColorScheme,
+  steps: MoveStep[]
+): Step0Overview {
+  const analysis = analyzeCube(state, size, scheme, steps);
+  const perFace = size * size;
+  const total = steps.length;
+
+  const phases: { rangeLabel: string; summary: string }[] = [];
+  if (total > 0) {
+    if (total <= 3) {
+      phases.push({
+        rangeLabel: `ขั้นที่ 1–${total}`,
+        summary: `หมุนอีกแค่ ${total} ก้าว ก็เรียงสีครบทุกด้านแล้ว!`,
+      });
+    } else {
+      const p1End = Math.ceil(total / 3);
+      const p2End = Math.ceil((total * 2) / 3);
+      const f1 = FACE_LABELS_TH[steps[0].face].short;
+      const fLast = FACE_LABELS_TH[steps[total - 1].face].short;
+      phases.push({
+        rangeLabel: `ขั้นที่ 1–${p1End}`,
+        summary: `เริ่มเปิดทางแถวด้าน${f1} และขยับชิ้นสีที่กระจัดกระจายมาเตรียมรอ`,
+      });
+      phases.push({
+        rangeLabel: `ขั้นที่ ${p1End + 1}–${p2End}`,
+        summary: `จับคู่สีที่เหมือนกันให้เข้ากลุ่มมากขึ้นทีละด้าน`,
+      });
+      phases.push({
+        rangeLabel: `ขั้นที่ ${p2End + 1}–${total}`,
+        summary: `เก็บรายละเอียดและปิดท้ายที่ด้าน${fLast} จนครบทั้ง 6 ด้าน!`,
+      });
+    }
+  }
+
+  const spokenSummary =
+    `มาดูภาพรวมก่อนเริ่มนะครับ! โจทย์นี้ใช้ทั้งหมด ${total} ก้าว ระดับ${analysis.difficultyLabel} ` +
+    `ตอนนี้เสร็จแล้ว ${analysis.solvedFacesCount} ด้าน ` +
+    `ด้านที่ใกล้เสร็จที่สุดคือด้าน${analysis.bestFace.faceLabel} สี${analysis.bestFace.colorName} ` +
+    `มีแล้ว ${analysis.bestFace.matchedCount} ช่องครับ พร้อมแล้วกดปุ่มเริ่มขั้นที่ 1 กันเลย!`;
+
+  return {
+    totalMoves: total,
+    difficultyLabel: analysis.difficultyLabel,
+    difficultyStars: analysis.difficultyStars,
+    solvedFacesCount: analysis.solvedFacesCount,
+    bestFaceLabel: analysis.bestFace.faceLabel,
+    bestColorName: analysis.bestFace.colorName,
+    bestMatched: analysis.bestFace.matchedCount,
+    totalPerFace: perFace,
+    crossCount3x3: analysis.crossCount3x3,
+    phases,
+    spokenSummary,
+  };
+}
+
 export interface MoveStory {
   now: string;
   action: string;

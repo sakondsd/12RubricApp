@@ -1967,6 +1967,87 @@
   }
 }
 
+/* Step 0 Big-Picture Overview */
+.step0-overview-box {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.step0-badge {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.step0-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #f0f9ff;
+  border: 2px solid #bae6fd;
+  border-radius: 18px;
+  padding: 14px;
+}
+
+.step0-summary-text h2 {
+  margin: 0 0 4px;
+  font-size: 1.18rem;
+  color: #0f172a;
+}
+
+.step0-summary-text p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #334155;
+  line-height: 1.5;
+}
+
+.step0-phases {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.step0-phase-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-size: 0.88rem;
+  color: #334155;
+}
+
+.step0-phase-badge {
+  flex-shrink: 0;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-weight: 800;
+  font-size: 0.78rem;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.step0-actions {
+  display: flex;
+}
+
+.step0-start-btn {
+  width: 100%;
+  padding: 14px 20px;
+  font-size: 1.05rem;
+}
+
+@media (max-width: 540px) {
+  .step0-hero {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
 /* Responsive */
 @media (max-width: 860px) {
   .workspace-grid,

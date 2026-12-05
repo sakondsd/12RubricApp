@@ -13,7 +13,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { applyMove } from '../cube/cubeModel';
-import { explainMoveStory } from '../cube/analyzer';
+import { buildStep0Overview, explainMoveStory } from '../cube/analyzer';
 import type { ColorScheme, CubeSize, FaceKey, MoveStep } from '../cube/types';
 import {
   isSpeechSupported,
@@ -45,10 +45,16 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
   onBackToEdit,
   onNewScramble,
 }) => {
-  const [stepIndex, setStepIndex] = useState(0);
+  // stepIndex: -1 = Step 0 (overview), 0..steps.length-1 = move steps, steps.length = done
+  const [stepIndex, setStepIndex] = useState(() => (steps.length > 0 ? -1 : 0));
   const [isPlaying, setIsPlaying] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const speechAvailable = isSpeechSupported();
+
+  const overview = useMemo(
+    () => buildStep0Overview(initialState, size, scheme, steps),
+    [initialState, size, scheme, steps]
+  );
 
   // Precompute cube state at every step 0..steps.length
   const timeline = useMemo(() => {
@@ -61,12 +67,18 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
     return states;
   }, [initialState, steps, size]);
 
+  const isOverview = stepIndex === -1 && steps.length > 0;
   const isDone = stepIndex >= steps.length;
-  const currentStep = isDone ? null : steps[stepIndex];
-  const currentState = timeline[stepIndex] ?? initialState;
-  const nextState = !isDone ? timeline[stepIndex + 1] ?? currentState : currentState;
+  const currentStep = isOverview || isDone ? null : steps[stepIndex];
+  const currentState = isOverview
+    ? initialState
+    : timeline[stepIndex] ?? initialState;
+  const nextState =
+    !isOverview && !isDone ? timeline[stepIndex + 1] ?? currentState : currentState;
   const nextAfterState =
-    !isDone && stepIndex + 2 < timeline.length ? timeline[stepIndex + 2] : undefined;
+    !isOverview && !isDone && stepIndex + 2 < timeline.length
+      ? timeline[stepIndex + 2]
+      : undefined;
   const moveStory =
     currentStep !== null
       ? explainMoveStory(
@@ -82,6 +94,9 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
       : null;
 
   const spokenText = useMemo(() => {
+    if (isOverview) {
+      return overview.spokenSummary;
+    }
     if (isDone) {
       return 'เย้! เก่งสุดๆ ไปเลยครับ! น้องแก้รูบิคสำเร็จครบทุกด้านแล้วครับผม!';
     }
@@ -91,7 +106,7 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
         ? 'มาเริ่มกันเลยนะครับ! ขั้นที่ 1'
         : `เก่งมากครับ! ต่อไปขั้นที่ ${stepIndex + 1} นะครับ`;
     return `${intro} ... ${currentStep.thaiTitle}ครับ ... ${moveStory.now} ... ${moveStory.why}`;
-  }, [isDone, currentStep, moveStory, stepIndex]);
+  }, [isOverview, overview.spokenSummary, isDone, currentStep, moveStory, stepIndex]);
 
   useEffect(() => {
     if (!voiceEnabled || !spokenText) {
@@ -138,7 +153,12 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
     }
   }, [isDone]);
 
-  const progressPct = steps.length === 0 ? 100 : Math.round((stepIndex / steps.length) * 100);
+  const progressPct =
+    steps.length === 0
+      ? 100
+      : isOverview
+      ? 0
+      : Math.round((stepIndex / steps.length) * 100);
 
   const toggleVoice = () => {
     onToggleVoice();
@@ -182,6 +202,8 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
             <span>
               {isDone
                 ? 'สำเร็จแล้ว! 🎉'
+                : isOverview
+                ? `ขั้นที่ 0: ภาพรวม (ทั้งหมด ${steps.length} ก้าว)`
                 : `ขั้นตอนที่ ${stepIndex + 1} จาก ${steps.length}`}
             </span>
             <div className="progress-track">
@@ -218,7 +240,69 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
         </div>
 
         <div className="solver-instruction-card">
-          {isDone ? (
+          {isOverview ? (
+            <div className="step0-overview-box">
+              <div className="step-badge-row">
+                <span className="step-number-badge step0-badge">
+                  ขั้นที่ 0: มองภาพรวมก่อนเริ่ม
+                </span>
+                <div className="step-badge-actions">
+                  {speechAvailable && (
+                    <button
+                      type="button"
+                      className="mini-chip-btn speak-again-btn"
+                      onClick={replaySpeech}
+                    >
+                      <Volume2 size={14} /> ฟังเสียง
+                    </button>
+                  )}
+                  <span className="notation-badge">
+                    {overview.difficultyStars > 0
+                      ? '⭐'.repeat(overview.difficultyStars)
+                      : '🏆'}{' '}
+                    {overview.difficultyLabel}
+                  </span>
+                </div>
+              </div>
+
+              <div className="step0-hero">
+                <CartoonMascot isSpeaking={isSpeaking} />
+                <div className="step0-summary-text">
+                  <h2>แผนการแก้รูบิค ({overview.totalMoves} ก้าว)</h2>
+                  <p>
+                    ตอนนี้เรียงเสร็จแล้ว{' '}
+                    <strong>{overview.solvedFacesCount}/6 ด้าน</strong> • ด้านที่ใกล้เสร็จที่สุดคือ{' '}
+                    <strong>
+                      ด้าน{overview.bestFaceLabel} (สี{overview.bestColorName})
+                    </strong>{' '}
+                    มีแล้ว {overview.bestMatched}/{overview.totalPerFace} ช่อง
+                    {size === 3 && overview.crossCount3x3 !== undefined
+                      ? ` • กากบาทด้านบน ${overview.crossCount3x3}/4 ชิ้น`
+                      : ''}
+                  </p>
+                </div>
+              </div>
+
+              <div className="step0-phases">
+                {overview.phases.map((p, idx) => (
+                  <div key={idx} className="step0-phase-row">
+                    <span className="step0-phase-badge">{p.rangeLabel}</span>
+                    <span>{p.summary}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="step0-actions">
+                <button
+                  type="button"
+                  className="control-btn next-btn step0-start-btn"
+                  onClick={() => setStepIndex(0)}
+                >
+                  เข้าใจแล้ว! เริ่มทำขั้นที่ 1 กันเลย <ChevronRight size={22} />
+                </button>
+              </div>
+            </div>
+          ) : isDone ? (
             <div className="celebration-box">
               <div className="celebration-mascot-row">
                 <CartoonMascot isSpeaking={isSpeaking} isCelebrating />
@@ -236,7 +320,7 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
                 <button
                   type="button"
                   className="secondary-btn"
-                  onClick={() => setStepIndex(0)}
+                  onClick={() => setStepIndex(steps.length > 0 ? -1 : 0)}
                 >
                   <RotateCcw size={18} /> ดูวิธีทำอีกรอบ
                 </button>
@@ -295,10 +379,10 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
                   <button
                     type="button"
                     className="control-btn"
-                    disabled={stepIndex === 0}
+                    disabled={stepIndex <= -1}
                     onClick={() => {
                       setIsPlaying(false);
-                      setStepIndex((i) => Math.max(0, i - 1));
+                      setStepIndex((i) => Math.max(-1, i - 1));
                     }}
                   >
                     <ChevronLeft size={22} /> ย้อนกลับ
@@ -332,6 +416,18 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
             <div className="step-pills-section">
               <div className="step-pills-label">ขั้นตอนทั้งหมด ({steps.length} ก้าว):</div>
               <div className="step-pills-list">
+                <button
+                  type="button"
+                  className={`step-pill ${
+                    stepIndex === -1 ? 'current' : 'completed'
+                  }`}
+                  onClick={() => {
+                    setIsPlaying(false);
+                    setStepIndex(-1);
+                  }}
+                >
+                  0. ภาพรวม
+                </button>
                 {steps.map((s, idx) => (
                   <button
                     key={idx}
