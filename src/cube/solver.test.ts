@@ -96,6 +96,21 @@ describe('3x3 Solver & Cube Model', () => {
     }
   });
 
+  it('uses Yellow Top, Blue Front, Red Right in default standard palette and solves 3x3', () => {
+    expect(standardScheme.U.name).toBe('เหลือง');
+    expect(standardScheme.F.name).toBe('น้ำเงิน');
+    expect(standardScheme.R.name).toBe('แดง');
+    const scrambled = applyMoves(createSolvedState(3), 3, ['R', 'U', "F'", 'L2', 'D']);
+    const res = solve3x3(scrambled, standardScheme);
+    expect(res.ok).toBe(true);
+    const finalState = applyMoves(
+      scrambled,
+      3,
+      res.steps.map((s) => s.move)
+    );
+    expect(isSolvedState(finalState, 3)).toBe(true);
+  });
+
   it('returns friendly error for duplicate centers on 3x3', () => {
     const bad = createSolvedState(3);
     bad[4] = 'R'; // duplicate R center

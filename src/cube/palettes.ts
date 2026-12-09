@@ -37,12 +37,12 @@ export const PALETTE_PRESETS: PalettePreset[] = [
     id: 'standard',
     name: 'สีมาตรฐาน',
     emoji: '🎲',
-    description: 'ขาว-เหลือง, แดง-ส้ม, น้ำเงิน-เขียว (นิยมที่สุด)',
+    description: 'บน: เหลือง, หน้า: น้ำเงิน, ขวา: แดง (ขาว-เหลือง, แดง-ส้ม, น้ำเงิน-เขียว)',
     colors: {
-      U: { name: 'ขาว', hex: '#FFFFFF' },
-      D: { name: 'เหลือง', hex: '#FFD500' },
-      F: { name: 'เขียว', hex: '#009E60' },
-      B: { name: 'น้ำเงิน', hex: '#0051BA' },
+      U: { name: 'เหลือง', hex: '#FFD500' },
+      D: { name: 'ขาว', hex: '#FFFFFF' },
+      F: { name: 'น้ำเงิน', hex: '#0051BA' },
+      B: { name: 'เขียว', hex: '#009E60' },
       L: { name: 'ส้ม', hex: '#FF6B00' },
       R: { name: 'แดง', hex: '#E52521' },
     },
@@ -117,7 +117,7 @@ export interface SavedPalette {
   colors: ColorScheme;
 }
 
-const ACTIVE_SCHEME_KEY = 'rubik_active_scheme_v1';
+const ACTIVE_SCHEME_KEY = 'rubik_active_scheme_v2';
 const SAVED_PALETTES_KEY = 'rubik_saved_palettes_v1';
 const CUBE_SIZE_KEY = 'rubik_cube_size_v1';
 
