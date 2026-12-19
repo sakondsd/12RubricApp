@@ -117,7 +117,7 @@ export interface SavedPalette {
   colors: ColorScheme;
 }
 
-const ACTIVE_SCHEME_KEY = 'rubik_active_scheme_v2';
+const ACTIVE_SCHEME_KEY = 'rubik_active_scheme_v3';
 const SAVED_PALETTES_KEY = 'rubik_saved_palettes_v1';
 const CUBE_SIZE_KEY = 'rubik_cube_size_v1';
 
