@@ -316,7 +316,14 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
             currentStep && (
               <>
                 <div className="step-badge-row">
-                  <span className="step-number-badge">ขั้นที่ {stepIndex + 1}</span>
+                  <div className="step-badge-left">
+                    <span className="step-number-badge">ขั้นที่ {stepIndex + 1}</span>
+                    {currentStep.stageTitle && (
+                      <span className="rubiks-stage-badge">
+                        📘 {currentStep.stageTitle}
+                      </span>
+                    )}
+                  </div>
                   <div className="step-badge-actions">
                     <button
                       type="button"

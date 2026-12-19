@@ -265,7 +265,23 @@ export function buildStep0Overview(
 
   const phases: { rangeLabel: string; summary: string }[] = [];
   if (total > 0) {
-    if (total <= 3) {
+    const hasStages = steps.some((s) => typeof s.stage === 'number' && s.stageTitle);
+    if (hasStages) {
+      let i = 0;
+      while (i < total) {
+        const st = steps[i].stage;
+        const title = steps[i].stageTitle ?? '';
+        const start = i + 1;
+        while (i < total && steps[i].stage === st) {
+          i++;
+        }
+        const end = i;
+        phases.push({
+          rangeLabel: start === end ? `ก้าวที่ ${start}` : `ก้าวที่ ${start}–${end}`,
+          summary: title,
+        });
+      }
+    } else if (total <= 3) {
       phases.push({
         rangeLabel: `ขั้นที่ 1–${total}`,
         summary: `หมุนอีกแค่ ${total} ก้าว ก็เรียงสีครบทุกด้านแล้ว!`,

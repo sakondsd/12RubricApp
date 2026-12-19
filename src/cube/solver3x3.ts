@@ -1,4 +1,5 @@
 import Cube from 'cubejs';
+import { solve3x3Beginner } from './beginnerSolver3x3';
 import { isSolvedState } from './cubeModel';
 import { translateMove } from './moveTranslator';
 import { FACE_LABELS_TH, FACE_ORDER } from './palettes';
@@ -70,6 +71,15 @@ export function solve3x3(state: FaceKey[], scheme: ColorScheme): SolveResult {
     if (!solutionStr) {
       return { ok: true, steps: [] };
     }
+
+    // Use the official Rubik's 3x3 Solve Guide 7-stage beginner method
+    const canonicalArray = faceletString.split('') as FaceKey[];
+    const beginnerRes = solve3x3Beginner(canonicalArray);
+    if (beginnerRes.ok && beginnerRes.steps.length > 0) {
+      return beginnerRes;
+    }
+
+    // Safe fallback if needed
     const moves = solutionStr.split(/\s+/).filter(Boolean);
     return {
       ok: true,

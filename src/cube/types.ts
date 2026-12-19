@@ -24,6 +24,8 @@ export interface MoveStep {
   thaiTitle: string;
   thaiDetail: string;
   emoji: string;
+  stage?: number;
+  stageTitle?: string;
 }
 
 export interface SolveResult {

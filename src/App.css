@@ -1846,6 +1846,23 @@
   color: #64748b;
 }
 
+.step-badge-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.rubiks-stage-badge {
+  background: #f0fdf4;
+  border: 1.5px solid #86efac;
+  color: #166534;
+  font-weight: 700;
+  font-size: 0.8rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
 .step-badge-actions {
   display: flex;
   align-items: center;

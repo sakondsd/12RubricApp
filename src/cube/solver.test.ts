@@ -82,11 +82,14 @@ describe('3x3 Solver & Cube Model', () => {
     expect(res.steps).toHaveLength(0);
   });
 
-  it('solves 5 random 3x3 scrambles and verifies solved state', () => {
-    for (let i = 0; i < 5; i++) {
-      const { state } = generateScramble(3, 18);
+  it('solves 25 random 3x3 scrambles using Rubik 7-stage beginner method', () => {
+    for (let i = 0; i < 25; i++) {
+      const { state } = generateScramble(3, 22);
       const res = solve3x3(state, standardScheme);
       expect(res.ok).toBe(true);
+      if (res.steps.length > 0) {
+        expect(res.steps.every((s) => typeof s.stage === 'number' && s.stageTitle)).toBe(true);
+      }
       const finalState = applyMoves(
         state,
         3,
