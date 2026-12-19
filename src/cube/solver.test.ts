@@ -10,6 +10,7 @@ import { applyMoves, createSolvedState, generateScramble, isSolvedState } from '
 import { PALETTE_PRESETS } from './palettes';
 import { solve2x2 } from './solver2x2';
 import { solve3x3 } from './solver3x3';
+import { solveWithTwistFix } from './twistFixer';
 
 const standardScheme = PALETTE_PRESETS[0].colors;
 
@@ -174,5 +175,40 @@ describe('Cube Analyzer', () => {
     expect(overview.totalMoves).toBe(1);
     expect(overview.phases.length).toBeGreaterThan(0);
     expect(overview.spokenSummary).toContain('1 ก้าว');
+  });
+});
+
+describe('3 Solve Modes & Twisted Corner Fixer', () => {
+  it('solves 3x3 in fast mode without stage labels', () => {
+    const scrambled = applyMoves(createSolvedState(3), 3, ['R', 'U', "F'", 'L']);
+    const res = solve3x3(scrambled, standardScheme, 'fast');
+    expect(res.ok).toBe(true);
+    expect(res.steps.length).toBeLessThanOrEqual(20);
+  });
+
+  it('repairs a single twisted corner on 2x2 and 3x3', () => {
+    // Manually twist UFR corner on 3x3: [8, 20, 9]
+    const base3 = createSolvedState(3);
+    const twisted3 = base3.slice();
+    twisted3[20] = base3[8];
+    twisted3[9] = base3[20];
+    twisted3[8] = base3[9];
+
+    expect(solve3x3(twisted3, standardScheme, 'guide').ok).toBe(false);
+    const fixed3 = solveWithTwistFix(twisted3, 3, standardScheme, 'guide');
+    expect(fixed3.result.ok).toBe(true);
+    expect(fixed3.result.fixedTwistNote).toContain('บน-หน้า-ขวา');
+
+    // Manually twist UFR corner on 2x2: [3, 4, 9]
+    const base2 = createSolvedState(2);
+    const twisted2 = base2.slice();
+    twisted2[4] = base2[3];
+    twisted2[9] = base2[4];
+    twisted2[3] = base2[9];
+
+    expect(solve2x2(twisted2, standardScheme).ok).toBe(false);
+    const fixed2 = solveWithTwistFix(twisted2, 2, standardScheme);
+    expect(fixed2.result.ok).toBe(true);
+    expect(fixed2.result.fixedTwistNote).toContain('บน-หน้า-ขวา');
   });
 });

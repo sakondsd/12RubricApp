@@ -1858,9 +1858,146 @@
   border: 1.5px solid #86efac;
   color: #166534;
   font-weight: 700;
-  font-size: 0.8rem;
-  padding: 4px 10px;
+  font-size: 0.78rem;
+  padding: 3px 9px;
   border-radius: 999px;
+}
+
+.layer-indicator-badge {
+  background: #fef3c7;
+  border: 1.5px solid #fcd34d;
+  color: #92400e;
+  font-weight: 800;
+  font-size: 0.8rem;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+/* 3 Solve Mode Selector */
+.solve-mode-selector {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.solve-mode-btn {
+  border: 2px solid #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 700;
+  font-size: 0.82rem;
+  padding: 8px 6px;
+  border-radius: 14px;
+  transition: all 0.12s ease;
+}
+
+.solve-mode-btn:hover {
+  border-color: #60a5fa;
+  background: #eff6ff;
+}
+
+.solve-mode-btn.active {
+  background: #dbeafe;
+  border-color: #2563eb;
+  color: #1d4ed8;
+  box-shadow: 0 3px 8px rgba(37, 99, 235, 0.18);
+}
+
+.error-text {
+  flex: 1;
+}
+
+.fix-twist-quick-btn {
+  background: #fff7ed;
+  border-color: #fb923c;
+  color: #c2410c;
+  flex-shrink: 0;
+}
+
+.twist-fix-banner {
+  background: #fff7ed;
+  border: 2px solid #fb923c;
+  color: #9a3412;
+  font-weight: 700;
+  font-size: 0.88rem;
+  padding: 9px 14px;
+  border-radius: 16px;
+}
+
+/* Compact One-Screen Solver Layout */
+.compact-one-screen {
+  gap: 10px;
+}
+
+.compact-one-screen .solver-top-bar {
+  padding: 8px 14px;
+}
+
+.compact-one-screen .solver-cube-card,
+.compact-one-screen .solver-instruction-card {
+  padding: 14px 16px;
+}
+
+.compact-one-screen .cube3d-wrapper {
+  --cube-size: 144px;
+  --cube-half: 72px;
+  gap: 8px;
+}
+
+.compact-one-screen .cube3d-scene {
+  width: calc(var(--cube-size) + 46px);
+  height: calc(var(--cube-size) + 46px);
+}
+
+.compact-one-screen .hold-reminder {
+  margin-bottom: 6px;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+}
+
+.compact-one-screen .step-badge-row {
+  margin-bottom: 8px;
+}
+
+.compact-one-screen .step-instruction-hero {
+  padding: 12px;
+  margin-bottom: 10px;
+  gap: 12px;
+}
+
+.compact-one-screen .step-thai-title {
+  font-size: 1.15rem;
+}
+
+.compact-one-screen .step-story-card {
+  margin-top: 6px;
+  padding: 8px 10px;
+  gap: 5px;
+}
+
+.compact-one-screen .player-controls {
+  margin-bottom: 10px;
+}
+
+.compact-one-screen .control-btn {
+  padding: 10px 10px;
+}
+
+.compact-one-screen .step-pills-section {
+  padding-top: 8px;
+}
+
+.compact-one-screen .step-pills-list {
+  max-height: 74px;
+  overflow-y: auto;
+}
+
+@media (max-width: 540px) {
+  .solve-mode-selector {
+    grid-template-columns: 1fr;
+  }
 }
 
 .step-badge-actions {

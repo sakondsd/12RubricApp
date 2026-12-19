@@ -2,6 +2,8 @@ export type FaceKey = 'U' | 'R' | 'F' | 'D' | 'L' | 'B';
 
 export type CubeSize = 2 | 3;
 
+export type SolveMode = 'guide' | 'fast' | 'fix_twist';
+
 export interface FaceColor {
   name: string;
   hex: string;
@@ -26,10 +28,13 @@ export interface MoveStep {
   emoji: string;
   stage?: number;
   stageTitle?: string;
+  layerLabel?: string;
+  isManualTwistFix?: boolean;
 }
 
 export interface SolveResult {
   ok: boolean;
   steps: MoveStep[];
   error?: string;
+  fixedTwistNote?: string;
 }

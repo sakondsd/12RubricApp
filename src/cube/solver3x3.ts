@@ -1,6 +1,6 @@
 import Cube from 'cubejs';
 import { solve3x3Beginner } from './beginnerSolver3x3';
-import { isSolvedState } from './cubeModel';
+import { applyMoves, isSolvedState } from './cubeModel';
 import { translateMove } from './moveTranslator';
 import { FACE_LABELS_TH, FACE_ORDER } from './palettes';
 import type { ColorScheme, FaceKey, SolveResult } from './types';
@@ -14,7 +14,11 @@ export function ensure3x3SolverReady() {
   }
 }
 
-export function solve3x3(state: FaceKey[], scheme: ColorScheme): SolveResult {
+export function solve3x3(
+  state: FaceKey[],
+  scheme: ColorScheme,
+  mode: 'guide' | 'fast' = 'guide'
+): SolveResult {
   if (state.length !== 54) {
     return { ok: false, steps: [], error: 'ข้อมูลรูบิค 3×3 ไม่ครบ 54 ช่อง' };
   }
@@ -72,15 +76,29 @@ export function solve3x3(state: FaceKey[], scheme: ColorScheme): SolveResult {
       return { ok: true, steps: [] };
     }
 
-    // Use the official Rubik's 3x3 Solve Guide 7-stage beginner method
     const canonicalArray = faceletString.split('') as FaceKey[];
-    const beginnerRes = solve3x3Beginner(canonicalArray);
-    if (beginnerRes.ok && beginnerRes.steps.length > 0) {
-      return beginnerRes;
+
+    // Use the official Rubik's 3x3 Solve Guide 7-stage beginner method when mode === 'guide'
+    if (mode === 'guide') {
+      const beginnerRes = solve3x3Beginner(canonicalArray);
+      if (beginnerRes.ok && beginnerRes.steps.length > 0) {
+        return beginnerRes;
+      }
     }
 
-    // Safe fallback if needed
+    // Fast optimal solver (cubejs) — verify it actually solves the cube
+    // (cubejs does not always throw on twisted corners / parity errors)
     const moves = solutionStr.split(/\s+/).filter(Boolean);
+    const afterFast = applyMoves(canonicalArray, 3, moves);
+    if (!isSolvedState(afterFast, 3)) {
+      return {
+        ok: false,
+        steps: [],
+        error:
+          'รูบิคนี้อาจมีมุมถูกบิดค้างอยู่ 1 มุม หรือใส่สีขอบ/มุมสลับกัน ลองกด "🔧 ลองซ่อมมุมบิด" หรือเช็คสีอีกครั้งนะ',
+      };
+    }
+
     return {
       ok: true,
       steps: moves.map(translateMove),

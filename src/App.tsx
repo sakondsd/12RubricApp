@@ -26,8 +26,9 @@ import {
 } from './cube/palettes';
 import { solve2x2 } from './cube/solver2x2';
 import { ensure3x3SolverReady, solve3x3 } from './cube/solver3x3';
+import { solveWithTwistFix } from './cube/twistFixer';
 import { loadVoiceEnabled, saveVoiceEnabled, stopSpeaking } from './utils/speech';
-import type { ColorScheme, CubeSize, FaceKey, MoveStep } from './cube/types';
+import type { ColorScheme, CubeSize, FaceKey, MoveStep, SolveMode } from './cube/types';
 import './App.css';
 
 export function App() {
@@ -43,7 +44,10 @@ export function App() {
   const [voiceEnabled, setVoiceEnabled] = useState<boolean>(() => loadVoiceEnabled());
 
   const [viewMode, setViewMode] = useState<'edit' | 'analyze' | 'solve'>('edit');
+  const [solveMode, setSolveMode] = useState<SolveMode>('guide');
   const [solutionSteps, setSolutionSteps] = useState<MoveStep[]>([]);
+  const [solveInitialState, setSolveInitialState] = useState<FaceKey[] | null>(null);
+  const [fixedTwistNote, setFixedTwistNote] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSolving, setIsSolving] = useState(false);
 
@@ -104,15 +108,33 @@ export function App() {
     setErrorMsg(null);
   };
 
-  const handleRunSolver = (targetMode: 'analyze' | 'solve') => {
+  const handleRunSolver = (
+    targetMode: 'analyze' | 'solve',
+    overrideSolveMode?: SolveMode
+  ) => {
+    const activeMode = overrideSolveMode ?? solveMode;
     setErrorMsg(null);
+    setFixedTwistNote(null);
     setIsSolving(true);
 
     window.setTimeout(() => {
-      const res =
-        size === 2 ? solve2x2(cubeState, scheme) : solve3x3(cubeState, scheme);
+      let res;
+      let startState = cubeState;
+
+      if (activeMode === 'fix_twist') {
+        const fixed = solveWithTwistFix(cubeState, size, scheme, 'guide');
+        res = fixed.result;
+        startState = fixed.fixedState;
+      } else if (size === 2) {
+        res = solve2x2(cubeState, scheme);
+      } else {
+        res = solve3x3(cubeState, scheme, activeMode === 'fast' ? 'fast' : 'guide');
+      }
+
       setIsSolving(false);
       if (res.ok) {
+        setSolveInitialState(startState);
+        setFixedTwistNote(res.fixedTwistNote ?? null);
         setSolutionSteps(res.steps);
         setViewMode(targetMode);
       } else {
@@ -135,6 +157,32 @@ export function App() {
       stopSpeaking();
     }
   };
+
+  const renderSolveModeSelector = () => (
+    <div className="solve-mode-selector" role="group" aria-label="เลือกวิธีแก้รูบิค">
+      <button
+        type="button"
+        className={`solve-mode-btn ${solveMode === 'guide' ? 'active' : ''}`}
+        onClick={() => setSolveMode('guide')}
+      >
+        📘 ตามคู่มือ (แนะนำ)
+      </button>
+      <button
+        type="button"
+        className={`solve-mode-btn ${solveMode === 'fast' ? 'active' : ''}`}
+        onClick={() => setSolveMode('fast')}
+      >
+        ⚡ แบบเดิม (เร็วสุด)
+      </button>
+      <button
+        type="button"
+        className={`solve-mode-btn ${solveMode === 'fix_twist' ? 'active' : ''}`}
+        onClick={() => setSolveMode('fix_twist')}
+      >
+        🔧 แก้โดนบิดมุม
+      </button>
+    </div>
+  );
 
   return (
     <div className="app-shell">
@@ -206,9 +254,10 @@ export function App() {
         {viewMode === 'solve' ? (
           <StepPlayer
             size={size}
-            initialState={cubeState}
+            initialState={solveInitialState ?? cubeState}
             steps={solutionSteps}
             scheme={scheme}
+            fixedTwistNote={fixedTwistNote}
             voiceEnabled={voiceEnabled}
             onToggleVoice={handleToggleVoice}
             onBackToEdit={() => setViewMode('edit')}
@@ -272,7 +321,17 @@ export function App() {
             {errorMsg && (
               <div className="error-banner" role="alert">
                 <AlertCircle size={22} />
-                <span>{errorMsg}</span>
+                <span className="error-text">{errorMsg}</span>
+                <button
+                  type="button"
+                  className="mini-chip-btn fix-twist-quick-btn"
+                  onClick={() => {
+                    setSolveMode('fix_twist');
+                    handleRunSolver('solve', 'fix_twist');
+                  }}
+                >
+                  🔧 ลองซ่อมมุมบิด
+                </button>
               </div>
             )}
 
@@ -316,6 +375,7 @@ export function App() {
                 />
 
                 <div className="solve-cta-box single-3d-cta">
+                  {renderSolveModeSelector()}
                   <div className="cta-buttons-row">
                     <button
                       type="button"
@@ -413,6 +473,7 @@ export function App() {
                     compact
                   />
                   <div className="solve-cta-box">
+                    {renderSolveModeSelector()}
                     <div className="cta-buttons-row">
                       <button
                         type="button"

@@ -12,6 +12,12 @@ export const RUBIKS_STAGE_TITLES: Record<number, string> = {
   7: 'ขั้นที่ 7/7: หมุนมุมเหลืองปิดเกม (ด้านบน)!',
 };
 
+export function getLayerLabelForStage(stage: number): string {
+  if (stage <= 2) return 'ชั้นที่ 1 (ชั้นล่าง)';
+  if (stage === 3) return 'ชั้นที่ 2 (ชั้นกลาง)';
+  return 'ชั้นที่ 3 (ชั้นบน)';
+}
+
 const Y_ROTATED_FACE: Record<FaceKey, FaceKey>[] = [
   { U: 'U', D: 'D', F: 'F', R: 'R', B: 'B', L: 'L' }, // y = 0
   { U: 'U', D: 'D', F: 'R', R: 'B', B: 'L', L: 'F' }, // y = 1 (turn cube CW from top: F<-R)
@@ -489,6 +495,7 @@ export function solve3x3Beginner(
         ...translateMove(m),
         stage,
         stageTitle: RUBIKS_STAGE_TITLES[stage],
+        layerLabel: getLayerLabelForStage(stage),
       });
     }
   }

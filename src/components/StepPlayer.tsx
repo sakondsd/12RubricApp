@@ -29,6 +29,7 @@ interface StepPlayerProps {
   initialState: FaceKey[];
   steps: MoveStep[];
   scheme: ColorScheme;
+  fixedTwistNote?: string | null;
   voiceEnabled: boolean;
   onToggleVoice: () => void;
   onBackToEdit: () => void;
@@ -40,6 +41,7 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
   initialState,
   steps,
   scheme,
+  fixedTwistNote = null,
   voiceEnabled,
   onToggleVoice,
   onBackToEdit,
@@ -168,7 +170,12 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
   };
 
   return (
-    <div className="solver-view">
+    <div className="solver-view compact-one-screen">
+      {fixedTwistNote && (
+        <div className="twist-fix-banner" role="status">
+          <span>{fixedTwistNote}</span>
+        </div>
+      )}
       <div className="solver-top-bar">
         <button
           type="button"
@@ -318,6 +325,11 @@ export const StepPlayer: React.FC<StepPlayerProps> = ({
                 <div className="step-badge-row">
                   <div className="step-badge-left">
                     <span className="step-number-badge">ขั้นที่ {stepIndex + 1}</span>
+                    {currentStep.layerLabel && (
+                      <span className="layer-indicator-badge">
+                        🧱 {currentStep.layerLabel}
+                      </span>
+                    )}
                     {currentStep.stageTitle && (
                       <span className="rubiks-stage-badge">
                         📘 {currentStep.stageTitle}
